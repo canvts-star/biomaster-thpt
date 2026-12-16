@@ -488,8 +488,12 @@
           </div>
           <div class="seg-group" role="group" aria-label="Chọn giới tính">
             <button type="button" id="btnGenderF" class="seg-btn active">Giọng Nữ</button>
-            <button type="button" id="btnGenderM" class="seg-btn">Giọng Nam</button>
+            <button type="button" id="btnGenderM" class="seg-btn">Giọng Nam (Trầm ấm)</button>
           </div>
+          <label class="btn btn-sm" style="cursor:pointer; user-select:none; padding:5px 9px;" title="Dùng giọng AI trầm ấm tự nhiên (tự dự phòng giọng máy nếu ngoại tuyến)">
+            <input type="checkbox" id="chkAiVoice" checked />
+            <span>🎙️ Giọng AI</span>
+          </label>
           <select id="selSpeed" class="select-sm" aria-label="Tốc độ đọc">
             <option value="0.35">0.35x (Cực chậm)</option>
             <option value="0.45">0.45x (Rất chậm)</option>
@@ -1576,7 +1580,8 @@
         voice: {
           accent: (saved.voice && saved.voice.accent) || 'en-US',
           gender: (saved.voice && saved.voice.gender) || 'female',
-          rate: (saved.voice && saved.voice.rate) || 0.6
+          rate: (saved.voice && saved.voice.rate) || 0.6,
+          useAiVoice: (saved.voice && typeof saved.voice.useAiVoice === 'boolean') ? saved.voice.useAiVoice : true
         },
         mastered: new Set(saved.mastered || []),
         bookmarks: new Set(saved.bookmarks || []),
@@ -1610,17 +1615,24 @@
           .replace(/'/g, '&#39;');
       }
 
-      function shuffle(arr) {
-        const a = arr.slice();
-        for (let i = a.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
-        }
-        return a;
+      function norm(str) {
+        return String(str == null ? '' : str)
+          .toLowerCase()
+          .replace(/\([^)]*\)/g, '')
+          .replace(/[^a-z0-9\s'-]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
       }
 
-      function norm(s) {
-        return String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      function shuffle(arr) {
+        const a = (arr || []).slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = a[i];
+          a[i] = a[j];
+          a[j] = tmp;
+        }
+        return a;
       }
 
       function toast(msg, type) {
@@ -1628,33 +1640,43 @@
         if (!host) return;
         const el = document.createElement('div');
         el.className = 'toast' + (type ? ' ' + type : '');
-        el.textContent = msg;
+        el.textContent = String(msg || '');
         host.appendChild(el);
         setTimeout(() => {
           el.style.opacity = '0';
-          el.style.transition = 'opacity 0.25s';
+          el.style.transition = 'opacity 0.25s ease';
           setTimeout(() => el.remove(), 260);
-        }, 2600);
+        }, 2500);
       }
 
       function getLesson(id) {
         return LESSONS.find(l => l.id === id) || LESSONS[0];
       }
 
-      function getLessonTerms(id, applyPack) {
-        const l = getLesson(id);
-        const extras = state.customTerms[l.id] || [];
-        const full = l.terms.concat(extras);
-        if (!applyPack) return full;
-        const limit = Math.max(5, Math.min(20, Number(state.packSize) || 5));
-        return full.slice(0, limit).concat(extras.filter(x => !full.slice(0, limit).some(y => y.id === x.id)));
+      function getLessonTerms(lessonId, respectPack) {
+        const lesson = getLesson(lessonId);
+        const custom = (state.customTerms && state.customTerms[lesson.id]) || [];
+        const base = respectPack
+          ? lesson.terms.slice(0, Math.max(1, Number(state.packSize) || 5))
+          : lesson.terms.slice();
+        return base.concat(custom);
       }
 
       function getAllTerms() {
         const out = [];
         LESSONS.forEach(l => {
-          getLessonTerms(l.id, false).forEach(t => {
-            out.push(Object.assign({}, t, { grade: l.grade, lessonId: l.id, lessonNum: l.num }));
+          const custom = (state.customTerms && state.customTerms[l.id]) || [];
+          l.terms.concat(custom).forEach(t => {
+            out.push({
+              id: t.id,
+              en: t.en,
+              ipa: t.ipa,
+              vi: t.vi,
+              ex: t.ex,
+              grade: l.grade,
+              lessonId: l.id,
+              lessonNum: l.num
+            });
           });
         });
         return out;
@@ -1665,16 +1687,20 @@
       }
 
       function renderWordChips(text, prefix) {
-        return String(text || '').split(/\s+/).filter(Boolean).map((w, idx) =>
+        const words = String(text == null ? '' : text).split(/\s+/).filter(Boolean);
+        return words.map((w, idx) =>
           `<span class="word-chip" data-wchip="${esc(prefix + '_' + idx)}">${esc(w)}</span>`
         ).join(' ');
       }
 
       // =========================================================================
-      // 5. VOICE ENGINE (US/UK, FEMALE/MALE, SLOW 0.35x–1.15x, WORD-BY-WORD)
+      // 5. VOICE ENGINE (US/UK, WARM DEEP MALE/FEMALE, AI STUDIO + FIXED BROWSER TTS)
       // =========================================================================
       let cachedVoices = [];
       let shadowTimers = [];
+      let activeAudio = null;
+      let speakSeq = 0;
+      const aiAudioCache = new Map();
 
       function loadVoices() {
         if (!('speechSynthesis' in window)) return;
@@ -1689,22 +1715,58 @@
         try { window.speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
       }
 
+      // Loại bỏ các giọng máy / giọng hiệu ứng bị rè hoặc méo tiếng trên macOS/iOS/Windows
+      const BAD_VOICE_HINTS = [
+        'albert', 'bad news', 'bahh', 'bells', 'boing', 'bubbles', 'cellos', 'deranged',
+        'eddy', 'flo', 'fred', 'good news', 'grandma', 'grandpa', 'hysterical', 'jester',
+        'junior', 'kathy', 'organ', 'princess', 'ralph', 'reed', 'rocko', 'sandy',
+        'shelley', 'superstar', 'trinoids', 'whisper', 'wobble', 'zarvox', 'eloquence'
+      ];
+
+      const PREFERRED_SYSTEM_VOICES = {
+        'en-us': {
+          male: [
+            'microsoft andrew', 'microsoft brian', 'microsoft guy', 'microsoft christopher',
+            'microsoft steffan', 'microsoft davis', 'microsoft eric', 'alex', 'nathan',
+            'evan', 'aaron', 'tom', 'microsoft david', 'microsoft mark', 'google us english male'
+          ],
+          female: [
+            'microsoft aria', 'microsoft jenny', 'microsoft ava', 'microsoft emma',
+            'samantha', 'google us english', 'microsoft zira', 'victoria', 'allison', 'karen'
+          ]
+        },
+        'en-gb': {
+          male: [
+            'google uk english male', 'daniel', 'microsoft ryan', 'arthur', 'oliver',
+            'microsoft george', 'malcolm', 'jamie', 'microsoft thomas'
+          ],
+          female: [
+            'google uk english female', 'microsoft sonia', 'microsoft libby',
+            'serena', 'kate', 'martha', 'hazel', 'susan'
+          ]
+        }
+      };
+
+      function isNoveltyVoice(v) {
+        const n = (v && v.name ? v.name : '').toLowerCase();
+        return BAD_VOICE_HINTS.some(h => n.includes(h));
+      }
+
       function detectVoiceGender(v) {
         if (!v || !v.name) return 'unknown';
         const n = v.name.toLowerCase();
         if (n.includes('female')) return 'female';
         if (/\bmale\b/.test(n)) return 'male';
         const maleHints = [
-          'guy', 'andrew', 'brian', 'christopher', 'david', 'mark', 'alex', 'daniel',
-          'ryan', 'george', 'thomas', 'oliver', 'aaron', 'fred', 'eric', 'roger',
-          'arthur', 'steffan', 'davis', 'tony', 'jacob', 'liam', 'william', 'james',
-          'martin', 'eddy', 'reed', 'rocko', 'ralph', 'albert', 'bruce', 'gordon', 'rishi'
+          'andrew', 'brian', 'guy', 'christopher', 'david', 'mark', 'alex', 'daniel',
+          'ryan', 'george', 'thomas', 'oliver', 'aaron', 'eric', 'roger', 'arthur',
+          'steffan', 'davis', 'tony', 'jacob', 'liam', 'william', 'james', 'martin',
+          'nathan', 'evan', 'tom', 'malcolm', 'jamie', 'gordon', 'rishi'
         ];
         const femaleHints = [
           'aria', 'jenny', 'ava', 'emma', 'samantha', 'zira', 'victoria', 'sonia',
           'libby', 'serena', 'kate', 'karen', 'martha', 'hazel', 'susan', 'nicky',
-          'tessa', 'maisie', 'natasha', 'clara', 'moira', 'fiona', 'shelley', 'sandy',
-          'flo', 'kathy', 'google us english'
+          'tessa', 'maisie', 'natasha', 'clara', 'moira', 'fiona', 'allison', 'google us english'
         ];
         if (maleHints.some(h => n.includes(h))) return 'male';
         if (femaleHints.some(h => n.includes(h))) return 'female';
@@ -1713,20 +1775,35 @@
 
       function pickVoice() {
         if (!cachedVoices.length) loadVoices();
-        const enVoices = cachedVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
-        if (!enVoices.length) return null;
+        const rawEn = cachedVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+        if (!rawEn.length) return null;
+        const cleanEn = rawEn.filter(v => !isNoveltyVoice(v));
+        const pool = cleanEn.length ? cleanEn : rawEn;
+
         const acc = (state.voice.accent || 'en-US').toLowerCase();
         const gen = state.voice.gender || 'female';
+        const prefList = (PREFERRED_SYSTEM_VOICES[acc] && PREFERRED_SYSTEM_VOICES[acc][gen]) || [];
 
-        const sameAcc = enVoices.filter(v => v.lang.toLowerCase().startsWith(acc));
-        // 1. Ưu tiên đúng vùng (US/UK) + đúng giới tính Nam/Nữ
+        // 1. Ưu tiên danh sách giọng tự nhiên, trầm ấm chuẩn nhất theo vùng
+        for (let i = 0; i < prefList.length; i++) {
+          const hit = pool.find(v => v.name.toLowerCase().includes(prefList[i]));
+          if (hit) return hit;
+        }
+        // 2. Giọng đúng vùng + đúng giới tính
+        const sameAcc = pool.filter(v => v.lang.toLowerCase().startsWith(acc));
         const exact = sameAcc.find(v => detectVoiceGender(v) === gen);
         if (exact) return exact;
-        // 2. Nếu vùng đó không có giọng Nam/Nữ, tìm giọng Nam/Nữ ở vùng tiếng Anh khác (tránh rơi về giọng Nữ)
-        const anyAccSameGender = enVoices.find(v => detectVoiceGender(v) === gen);
+        // 3. Giọng đúng giới tính ở vùng tiếng Anh khác (ưu tiên danh sách chuẩn)
+        const otherAcc = acc === 'en-us' ? 'en-gb' : 'en-us';
+        const otherPref = (PREFERRED_SYSTEM_VOICES[otherAcc] && PREFERRED_SYSTEM_VOICES[otherAcc][gen]) || [];
+        for (let i = 0; i < otherPref.length; i++) {
+          const hit = pool.find(v => v.name.toLowerCase().includes(otherPref[i]));
+          if (hit) return hit;
+        }
+        const anyAccSameGender = pool.find(v => detectVoiceGender(v) === gen);
         if (anyAccSameGender) return anyAccSameGender;
-        // 3. Dự phòng giọng đầu tiên cùng vùng
-        return sameAcc[0] || enVoices[0];
+        // 4. Dự phòng
+        return sameAcc[0] || pool[0];
       }
 
       function applyVoiceSettings(utter) {
@@ -1738,44 +1815,174 @@
         } else {
           utter.lang = state.voice.accent || 'en-US';
         }
-        // Nếu thiết bị không cài giọng Nam thật, tự hạ cao độ (pitch) sang tông Nam trầm rõ ràng
         const detected = detectVoiceGender(v);
-        if (detected !== gen) {
-          utter.pitch = gen === 'male' ? 0.76 : 1.12;
+        if (gen === 'male') {
+          // Tông nam trầm ấm: giữ tự nhiên (0.92) nếu có giọng nam thật, hạ êm (0.82) nếu dự phòng
+          utter.pitch = detected === 'male' ? 0.92 : 0.82;
         } else {
-          utter.pitch = 1.0;
+          utter.pitch = detected === 'female' ? 1.0 : 1.08;
         }
       }
 
+      function pcm16Base64ToWavUrl(base64Data, sampleRate) {
+        const bin = atob(base64Data);
+        const pcmLen = bin.length;
+        const buf = new ArrayBuffer(44 + pcmLen);
+        const view = new DataView(buf);
+        const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + pcmLen, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, pcmLen, true);
+        const bytes = new Uint8Array(buf, 44);
+        for (let i = 0; i < pcmLen; i++) bytes[i] = bin.charCodeAt(i);
+        return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+      }
+
+      async function fetchAiTtsUrl(text, rate) {
+        const acc = state.voice.accent || 'en-US';
+        const gen = state.voice.gender || 'female';
+        const isSlow = rate <= 0.6;
+        const cacheKey = `${acc}|${gen}|${isSlow ? 'slow' : 'norm'}|${text}`;
+        if (aiAudioCache.has(cacheKey)) return aiAudioCache.get(cacheKey);
+
+        const voiceName = gen === 'male' ? 'Gacrux' : 'Sulafat';
+        const accLabel = acc === 'en-GB' ? 'British English' : 'American English';
+        const paceLabel = isSlow ? 'very slowly, gently, and clearly' : 'clearly and naturally';
+        const stylePrompt = gen === 'male'
+          ? `Say in a warm, deep, calm male teacher voice with ${accLabel} pronunciation, ${paceLabel}: ${text}`
+          : `Say in a warm, clear female teacher voice with ${accLabel} pronunciation, ${paceLabel}: ${text}`;
+
+        const apiKey = '';
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{ parts: [{ text: stylePrompt }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: { prebuiltVoiceConfig: { voiceName } }
+            }
+          },
+          model: 'gemini-2.5-flash-preview-tts'
+        };
+
+        let lastErr = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const resp = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            const json = await resp.json();
+            const part = json?.candidates?.[0]?.content?.parts?.[0];
+            const audioData = part?.inlineData?.data;
+            const mimeType = part?.inlineData?.mimeType || '';
+            if (!audioData || !mimeType.startsWith('audio/')) throw new Error('No audio');
+            const m = mimeType.match(/rate=(\d+)/);
+            const sr = m ? parseInt(m[1], 10) : 24000;
+            const url = pcm16Base64ToWavUrl(audioData, sr);
+            aiAudioCache.set(cacheKey, url);
+            return url;
+          } catch (err) {
+            lastErr = err;
+            if (attempt === 0) await new Promise(r => setTimeout(r, 800));
+          }
+        }
+        throw lastErr || new Error('TTS failed');
+      }
+
       function stopSpeech() {
+        speakSeq++;
         shadowTimers.forEach(t => clearTimeout(t));
         shadowTimers = [];
+        if (activeAudio) {
+          try { activeAudio.pause(); activeAudio.currentTime = 0; } catch (e) {}
+          activeAudio = null;
+        }
         document.querySelectorAll('.word-chip.reading').forEach(el => el.classList.remove('reading'));
         if ('speechSynthesis' in window) {
           try { window.speechSynthesis.cancel(); } catch (e) {}
         }
       }
 
-      function speak(text, customRate, onDone) {
-        if (!text) { if (onDone) onDone(); return; }
+      function speakBrowser(text, rate, seq, onDone) {
         if (!('speechSynthesis' in window)) {
           toast('Trình duyệt không hỗ trợ đọc giọng nói.', 'error');
           if (onDone) onDone();
           return;
         }
-        stopSpeech();
         try {
-          const u = new SpeechSynthesisUtterance(String(text));
-          u.rate = Number(customRate || state.voice.rate || 0.6);
-          applyVoiceSettings(u);
-          let finished = false;
-          const finish = () => { if (!finished) { finished = true; if (onDone) onDone(); } };
-          u.onend = finish;
-          u.onerror = finish;
-          window.speechSynthesis.speak(u);
-        } catch (e) {
-          if (onDone) onDone();
+          window.speechSynthesis.cancel();
+          if (typeof window.speechSynthesis.resume === 'function') window.speechSynthesis.resume();
+        } catch (e) {}
+
+        const tId = setTimeout(() => {
+          if (seq !== speakSeq) return;
+          try {
+            const u = new SpeechSynthesisUtterance(String(text));
+            u.rate = Math.max(0.35, Math.min(1.5, Number(rate || state.voice.rate || 0.6)));
+            applyVoiceSettings(u);
+            let finished = false;
+            const finish = () => { if (!finished) { finished = true; if (onDone) onDone(); } };
+            u.onend = finish;
+            u.onerror = finish;
+            window.speechSynthesis.speak(u);
+          } catch (e) {
+            if (onDone) onDone();
+          }
+        }, 45);
+        shadowTimers.push(tId);
+      }
+
+      function speak(text, customRate, onDone) {
+        if (!text) { if (onDone) onDone(); return; }
+        stopSpeech();
+        const mySeq = speakSeq;
+        const rate = Number(customRate || state.voice.rate || 0.6);
+
+        if (state.voice.useAiVoice) {
+          fetchAiTtsUrl(String(text), rate).then(url => {
+            if (mySeq !== speakSeq) return;
+            const audio = new Audio(url);
+            activeAudio = audio;
+            // Khi tốc độ <= 0.6x AI đã đọc chậm sẵn, giữ playbackRate êm để giọng nam trầm ấm không bị méo
+            audio.playbackRate = rate <= 0.6 ? Math.max(0.78, rate + 0.35) : Math.min(1.35, rate);
+            let finished = false;
+            const finish = () => {
+              if (!finished) {
+                finished = true;
+                if (activeAudio === audio) activeAudio = null;
+                if (onDone) onDone();
+              }
+            };
+            audio.onended = finish;
+            audio.onerror = () => {
+              if (mySeq === speakSeq) speakBrowser(text, rate, mySeq, onDone);
+            };
+            const p = audio.play();
+            if (p && typeof p.catch === 'function') {
+              p.catch(() => {
+                if (mySeq === speakSeq) speakBrowser(text, rate, mySeq, onDone);
+              });
+            }
+          }).catch(() => {
+            if (mySeq === speakSeq) speakBrowser(text, rate, mySeq, onDone);
+          });
+          return;
         }
+
+        speakBrowser(text, rate, mySeq, onDone);
       }
 
       function speakWordByWord(text, prefix) {
@@ -1785,13 +1992,17 @@
           return;
         }
         stopSpeech();
+        const mySeq = speakSeq;
         const words = String(text).split(/\s+/).filter(Boolean);
         let i = 0;
 
         function nextWord() {
+          if (mySeq !== speakSeq) return;
           document.querySelectorAll('.word-chip.reading').forEach(el => el.classList.remove('reading'));
           if (i >= words.length) {
-            const tEnd = setTimeout(() => { speak(text, Math.min(0.6, state.voice.rate || 0.6)); }, 380);
+            const tEnd = setTimeout(() => {
+              if (mySeq === speakSeq) speak(text, Math.min(0.6, state.voice.rate || 0.6));
+            }, 380);
             shadowTimers.push(tEnd);
             return;
           }
@@ -1803,7 +2014,7 @@
             applyVoiceSettings(u);
             let done = false;
             const adv = () => {
-              if (done) return;
+              if (done || mySeq !== speakSeq) return;
               done = true;
               i++;
               shadowTimers.push(setTimeout(nextWord, 420));
@@ -2443,6 +2654,8 @@
         document.getElementById('btnGenderF').classList.toggle('active', state.voice.gender === 'female');
         document.getElementById('btnGenderM').classList.toggle('active', state.voice.gender === 'male');
         document.getElementById('selSpeed').value = String(state.voice.rate);
+        const chkAi = document.getElementById('chkAiVoice');
+        if (chkAi) chkAi.checked = !!state.voice.useAiVoice;
       }
 
       function applyViewMode() {
@@ -2531,8 +2744,13 @@
           safeSave();
           updateVoiceUI();
           const v = pickVoice();
-          toast('Đã chọn Giọng Nam' + (v ? ' (' + v.name + ')' : ''));
+          toast('Đã chọn Giọng Nam trầm ấm' + (!state.voice.useAiVoice && v ? ' (' + v.name + ')' : ''));
           speak('Biology');
+        });
+        document.getElementById('chkAiVoice').addEventListener('change', e => {
+          state.voice.useAiVoice = e.target.checked;
+          safeSave();
+          toast(state.voice.useAiVoice ? 'Đã bật Giọng AI phòng thu (trầm ấm)' : 'Đã chuyển sang Giọng đọc hệ thống');
         });
         document.getElementById('selSpeed').addEventListener('change', e => { state.voice.rate = Number(e.target.value) || 0.6; safeSave(); });
 
