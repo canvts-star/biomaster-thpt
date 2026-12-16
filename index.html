@@ -503,6 +503,8 @@
             <option value="1">1.0x (Chuẩn)</option>
             <option value="1.15">1.15x (Nhanh)</option>
           </select>
+          <button type="button" id="btnTestVoice" class="btn btn-primary btn-sm" title="Nghe thử câu kiểm tra phát âm chuẩn Sinh học">🔊 Nghe thử</button>
+          <span id="voiceStatusBadge" style="font-size:11px; font-weight:700; color:var(--primary-dark); padding:0 4px;"></span>
         </div>
       </div>
 
@@ -1706,6 +1708,7 @@
         if (!('speechSynthesis' in window)) return;
         try {
           cachedVoices = window.speechSynthesis.getVoices() || [];
+          updateVoiceStatus();
         } catch (e) {
           cachedVoices = [];
         }
@@ -1713,6 +1716,57 @@
       loadVoices();
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+      }
+
+      // Chuẩn hóa kí hiệu & viết tắt Sinh học để cả giọng AI và giọng máy đọc chuẩn xác
+      function normalizeForSpeech(text) {
+        return String(text == null ? '' : text)
+          .replace(/\bE\.\s*coli\b/gi, 'E-coli')
+          .replace(/\bmRNA\b/g, 'm-R-N-A')
+          .replace(/\btRNA\b/g, 't-R-N-A')
+          .replace(/\brRNA\b/g, 'r-R-N-A')
+          .replace(/\bmtDNA\b/g, 'mitochondrial D-N-A')
+          .replace(/\bDNA\b/g, 'D-N-A')
+          .replace(/\bRNA\b/g, 'R-N-A')
+          .replace(/\bATP\b/g, 'A-T-P')
+          .replace(/\bNADPH\b/g, 'N-A-D-P-H')
+          .replace(/\bPCR\b/g, 'P-C-R')
+          .replace(/\bADH\b/g, 'A-D-H')
+          .replace(/\bFSH\b/g, 'F-S-H')
+          .replace(/\bLH\b/g, 'L-H')
+          .replace(/\bCNS\b/g, 'C-N-S')
+          .replace(/\bNAA\b/g, 'N-A-A')
+          .replace(/\bIAA\b/g, 'I-A-A')
+          .replace(/\bSRY\b/g, 'S-R-Y')
+          .replace(/\bGMO\b/g, 'G-M-O')
+          .replace(/\bHIV\b/g, 'H-I-V')
+          .replace(/\bpH\b/g, 'p-H')
+          .replace(/\bmmHg\b/g, 'millimeters of mercury')
+          .replace(/\bCO2\b/g, 'C-O-2')
+          .replace(/\bH2O2\b/g, 'H-2-O-2')
+          .replace(/\bH2O\b/g, 'H-2-O')
+          .replace(/\bO2\b/g, 'O-2')
+          .replace(/\bN2\b/g, 'N-2')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function updateVoiceStatus(overrideText) {
+        const badge = document.getElementById('voiceStatusBadge');
+        if (!badge) return;
+        if (overrideText) {
+          badge.textContent = overrideText;
+          return;
+        }
+        const acc = state.voice.accent === 'en-GB' ? 'UK' : 'US';
+        const gen = state.voice.gender === 'male' ? 'Nam trầm ấm' : 'Nữ chuẩn';
+        if (state.voice.useAiVoice) {
+          const aiName = state.voice.gender === 'male' ? 'Gacrux' : 'Sulafat';
+          badge.textContent = `🎙️ AI: ${aiName} (${acc} · ${gen})`;
+        } else {
+          const v = pickVoice();
+          badge.textContent = v ? `🔊 Máy: ${v.name} (${v.lang})` : `🔊 Máy (${acc} · ${gen})`;
+        }
       }
 
       // Loại bỏ các giọng máy / giọng hiệu ứng bị rè hoặc méo tiếng trên macOS/iOS/Windows
@@ -1851,16 +1905,17 @@
       async function fetchAiTtsUrl(text, rate) {
         const acc = state.voice.accent || 'en-US';
         const gen = state.voice.gender || 'female';
+        const speechText = normalizeForSpeech(text);
         const isSlow = rate <= 0.6;
-        const cacheKey = `${acc}|${gen}|${isSlow ? 'slow' : 'norm'}|${text}`;
+        const cacheKey = `${acc}|${gen}|${isSlow ? 'slow' : 'norm'}|${speechText}`;
         if (aiAudioCache.has(cacheKey)) return aiAudioCache.get(cacheKey);
 
         const voiceName = gen === 'male' ? 'Gacrux' : 'Sulafat';
         const accLabel = acc === 'en-GB' ? 'British English' : 'American English';
-        const paceLabel = isSlow ? 'very slowly, gently, and clearly' : 'clearly and naturally';
+        const paceLabel = isSlow ? 'slowly, clearly, and distinctly' : 'clearly and naturally';
         const stylePrompt = gen === 'male'
-          ? `Say in a warm, deep, calm male teacher voice with ${accLabel} pronunciation, ${paceLabel}: ${text}`
-          : `Say in a warm, clear female teacher voice with ${accLabel} pronunciation, ${paceLabel}: ${text}`;
+          ? `Read only the following Biology text in a warm, deep, calm male teacher voice with standard ${accLabel} pronunciation, ${paceLabel}: ${speechText}`
+          : `Read only the following Biology text in a warm, clear female teacher voice with standard ${accLabel} pronunciation, ${paceLabel}: ${speechText}`;
 
         const apiKey = '';
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
@@ -1927,10 +1982,11 @@
           if (typeof window.speechSynthesis.resume === 'function') window.speechSynthesis.resume();
         } catch (e) {}
 
+        const speechText = normalizeForSpeech(text);
         const tId = setTimeout(() => {
           if (seq !== speakSeq) return;
           try {
-            const u = new SpeechSynthesisUtterance(String(text));
+            const u = new SpeechSynthesisUtterance(speechText);
             u.rate = Math.max(0.35, Math.min(1.5, Number(rate || state.voice.rate || 0.6)));
             applyVoiceSettings(u);
             let finished = false;
@@ -1941,7 +1997,7 @@
           } catch (e) {
             if (onDone) onDone();
           }
-        }, 45);
+        }, 55);
         shadowTimers.push(tId);
       }
 
@@ -1954,10 +2010,16 @@
         if (state.voice.useAiVoice) {
           fetchAiTtsUrl(String(text), rate).then(url => {
             if (mySeq !== speakSeq) return;
+            updateVoiceStatus();
             const audio = new Audio(url);
             activeAudio = audio;
-            // Khi tốc độ <= 0.6x AI đã đọc chậm sẵn, giữ playbackRate êm để giọng nam trầm ấm không bị méo
-            audio.playbackRate = rate <= 0.6 ? Math.max(0.78, rate + 0.35) : Math.min(1.35, rate);
+            // Giữ nguyên âm sắc tự nhiên (không méo tông) khi điều chỉnh tốc độ chậm/nhanh
+            audio.preservesPitch = true;
+            audio.mozPreservesPitch = true;
+            audio.webkitPreservesPitch = true;
+            audio.playbackRate = rate <= 0.6
+              ? Math.max(0.75, Math.min(1.0, rate + 0.35))
+              : Math.max(0.75, Math.min(1.25, rate));
             let finished = false;
             const finish = () => {
               if (!finished) {
@@ -1968,20 +2030,33 @@
             };
             audio.onended = finish;
             audio.onerror = () => {
-              if (mySeq === speakSeq) speakBrowser(text, rate, mySeq, onDone);
+              if (mySeq === speakSeq) {
+                const v = pickVoice();
+                updateVoiceStatus(v ? `🔊 Dự phòng: ${v.name}` : '🔊 Dự phòng giọng máy');
+                speakBrowser(text, rate, mySeq, onDone);
+              }
             };
             const p = audio.play();
             if (p && typeof p.catch === 'function') {
               p.catch(() => {
-                if (mySeq === speakSeq) speakBrowser(text, rate, mySeq, onDone);
+                if (mySeq === speakSeq) {
+                  const v = pickVoice();
+                  updateVoiceStatus(v ? `🔊 Dự phòng: ${v.name}` : '🔊 Dự phòng giọng máy');
+                  speakBrowser(text, rate, mySeq, onDone);
+                }
               });
             }
           }).catch(() => {
-            if (mySeq === speakSeq) speakBrowser(text, rate, mySeq, onDone);
+            if (mySeq === speakSeq) {
+              const v = pickVoice();
+              updateVoiceStatus(v ? `🔊 Dự phòng: ${v.name}` : '🔊 Dự phòng giọng máy');
+              speakBrowser(text, rate, mySeq, onDone);
+            }
           });
           return;
         }
 
+        updateVoiceStatus();
         speakBrowser(text, rate, mySeq, onDone);
       }
 
@@ -2002,14 +2077,15 @@
           if (i >= words.length) {
             const tEnd = setTimeout(() => {
               if (mySeq === speakSeq) speak(text, Math.min(0.6, state.voice.rate || 0.6));
-            }, 380);
+            }, 400);
             shadowTimers.push(tEnd);
             return;
           }
           const chip = document.querySelector(`[data-wchip="${CSS.escape(prefix + '_' + i)}"]`);
           if (chip) chip.classList.add('reading');
           try {
-            const u = new SpeechSynthesisUtterance(words[i].replace(/[^a-zA-Z0-9'-]/g, '') || words[i]);
+            const cleanedWord = normalizeForSpeech(words[i].replace(/[^a-zA-Z0-9'.-]/g, '') || words[i]);
+            const u = new SpeechSynthesisUtterance(cleanedWord);
             u.rate = 0.55;
             applyVoiceSettings(u);
             let done = false;
@@ -2027,7 +2103,8 @@
             shadowTimers.push(setTimeout(nextWord, 420));
           }
         }
-        nextWord();
+        // Chờ 60ms sau speechSynthesis.cancel() để Chrome/Safari không nuốt mất từ đầu tiên
+        shadowTimers.push(setTimeout(nextWord, 60));
       }
 
       // Live SpeechRecognition (Direct start without getUserMedia lock)
@@ -2656,6 +2733,7 @@
         document.getElementById('selSpeed').value = String(state.voice.rate);
         const chkAi = document.getElementById('chkAiVoice');
         if (chkAi) chkAi.checked = !!state.voice.useAiVoice;
+        updateVoiceStatus();
       }
 
       function applyViewMode() {
@@ -2729,14 +2807,26 @@
         });
 
         // Voice controls
-        document.getElementById('btnAccentUS').addEventListener('click', () => { state.voice.accent = 'en-US'; safeSave(); updateVoiceUI(); toast('Đã chuyển giọng US (Anh–Mỹ)'); });
-        document.getElementById('btnAccentGB').addEventListener('click', () => { state.voice.accent = 'en-GB'; safeSave(); updateVoiceUI(); toast('Đã chuyển giọng UK (Anh–Anh)'); });
+        document.getElementById('btnAccentUS').addEventListener('click', () => {
+          state.voice.accent = 'en-US';
+          safeSave();
+          updateVoiceUI();
+          toast('Đã chuyển giọng US (Anh–Mỹ)');
+          speak('Photosynthesis');
+        });
+        document.getElementById('btnAccentGB').addEventListener('click', () => {
+          state.voice.accent = 'en-GB';
+          safeSave();
+          updateVoiceUI();
+          toast('Đã chuyển giọng UK (Anh–Anh)');
+          speak('Photosynthesis');
+        });
         document.getElementById('btnGenderF').addEventListener('click', () => {
           state.voice.gender = 'female';
           safeSave();
           updateVoiceUI();
           const v = pickVoice();
-          toast('Đã chọn Giọng Nữ' + (v ? ' (' + v.name + ')' : ''));
+          toast('Đã chọn Giọng Nữ' + (!state.voice.useAiVoice && v ? ' (' + v.name + ')' : ''));
           speak('Biology');
         });
         document.getElementById('btnGenderM').addEventListener('click', () => {
@@ -2750,7 +2840,12 @@
         document.getElementById('chkAiVoice').addEventListener('change', e => {
           state.voice.useAiVoice = e.target.checked;
           safeSave();
+          updateVoiceUI();
           toast(state.voice.useAiVoice ? 'Đã bật Giọng AI phòng thu (trầm ấm)' : 'Đã chuyển sang Giọng đọc hệ thống');
+          speak('Mitochondria and homeostasis');
+        });
+        document.getElementById('btnTestVoice').addEventListener('click', () => {
+          speak('Photosynthesis, mitochondria, and homeostasis.');
         });
         document.getElementById('selSpeed').addEventListener('change', e => { state.voice.rate = Number(e.target.value) || 0.6; safeSave(); });
 
