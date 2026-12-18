@@ -700,14 +700,17 @@
             <button id="btnOpenFbConfig" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
               <i data-lucide="settings" class="w-3.5 h-3.5"></i> Cấu hình URL
             </button>
+            <button id="btnOpenAdminPanel" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-lime-400"></i> Quản trị Admin
+            </button>
           </div>
         </div>
 
-        <div class="space-y-2">
-          <div class="text-xs font-bold text-slate-600">Tiến độ ôn tập của các Thầy/Cô đã đồng bộ trên Firebase:</div>
-          <div id="cloudTeachersTable" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-            <div class="text-slate-400 italic">Đang tải dữ liệu từ Firebase...</div>
-          </div>
+        <div id="cloudTeachersTable" class="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <span class="inline-flex items-center gap-1.5 font-medium">
+            <span>🔒</span>
+            <span>Danh sách và tiến trình cụ thể của các Thầy/Cô được ẩn để đảm bảo riêng tư — chỉ <strong>Admin</strong> mới xem được.</span>
+          </span>
         </div>
       </div>
 
@@ -724,6 +727,91 @@
           </div>
         </div>
         <div id="teacherSessionList" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs"></div>
+      </div>
+
+      <!-- ADMIN DASHBOARD: FULL TEACHER LIST & LEARNING PROGRESS -->
+      <div id="adminDashboardCard" class="hidden bg-white rounded-2xl border-2 border-slate-800/15 p-5 shadow-md space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-slate-900 text-lime-400 flex items-center justify-center shrink-0">
+              <i data-lucide="shield-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Bảng Quản trị Admin — Danh sách &amp; Tiến trình học tập GV</h3>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Đã mở khóa</span>
+              </div>
+              <p class="text-xs text-slate-500">Tổng hợp toàn bộ giáo viên đã đăng nhập (tự động gộp dữ liệu từ Firebase &amp; thiết bị này).</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btnAdminRefresh" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Làm mới
+            </button>
+            <button id="btnAdminExportCsv" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Xuất Excel (CSV)
+            </button>
+            <button id="btnAdminChangePin" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              <i data-lucide="key-round" class="w-3.5 h-3.5"></i> Đổi PIN
+            </button>
+            <button id="btnAdminLock" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+              <i data-lucide="lock" class="w-3.5 h-3.5"></i> Khóa Admin
+            </button>
+          </div>
+        </div>
+
+        <!-- Admin KPI Row -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <div class="text-[11px] font-bold text-slate-500">GV đã đăng nhập</div>
+            <div id="adminKpiTeachers" class="text-2xl font-black text-slate-900 mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-teal-50 border border-teal-200 p-3">
+            <div class="text-[11px] font-bold text-teal-700">Tổng từ vựng GV đã học</div>
+            <div id="adminKpiLearned" class="text-2xl font-black text-teal-800 mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3">
+            <div class="text-[11px] font-bold text-indigo-700">Tổng lượt luyện tập &amp; Game</div>
+            <div id="adminKpiSessions" class="text-2xl font-black text-indigo-800 mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
+            <div class="text-[11px] font-bold text-amber-700">Tổng điểm XP BioLingo</div>
+            <div id="adminKpiXp" class="text-2xl font-black text-amber-800 mt-0.5">0 XP</div>
+          </div>
+        </div>
+
+        <!-- Admin Filter & Search Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="relative flex-1 min-w-[200px]">
+            <input id="adminSearchInput" type="text" placeholder="Tìm nhanh theo tên giáo viên..." class="w-full rounded-xl border border-slate-300 pl-3 pr-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="adminSortSelect" class="text-xs font-bold text-slate-500">Sắp xếp:</label>
+            <select id="adminSortSelect" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="xp">Điểm XP BioLingo cao nhất</option>
+              <option value="learned">Số từ vựng đã học nhiều nhất</option>
+              <option value="practiced">Số câu đã luyện nhiều nhất</option>
+              <option value="name">Tên giáo viên (A → Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Admin Teachers Progress Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold">
+                <th class="py-2.5 px-3">Giáo viên</th>
+                <th class="py-2.5 px-3">Từ vựng đã học</th>
+                <th class="py-2.5 px-3">Luyện tập</th>
+                <th class="py-2.5 px-3">Game BioLingo &amp; Giao tiếp</th>
+                <th class="py-2.5 px-3">Hoạt động gần nhất</th>
+                <th class="py-2.5 px-3 text-right">Tiến trình</th>
+              </tr>
+            </thead>
+            <tbody id="adminTeacherTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -1079,6 +1167,56 @@
       </div>
     </section>
   </main>
+
+  <!-- ==================== ADMIN PIN MODAL ==================== -->
+  <div id="adminPinModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-slate-900 text-lime-400 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </div>
+          <h3 id="adminPinModalTitle" class="text-sm font-extrabold text-slate-900">Đăng nhập Quản trị Admin</h3>
+        </div>
+        <button id="btnCloseAdminPin" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="adminPinForm" class="space-y-3">
+        <p id="adminPinHelpText" class="text-xs text-slate-600 leading-relaxed">
+          Nhập mã PIN quản trị để xem danh sách và tiến trình học tập chi tiết của tất cả giáo viên.
+        </p>
+        <div>
+          <label for="adminPinInput" class="block text-xs font-bold text-slate-700 mb-1">Mã PIN Admin</label>
+          <input id="adminPinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="12" required placeholder="Nhập mã PIN quản trị" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold tracking-widest text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div id="adminPinError" class="hidden text-xs font-bold text-rose-600">Mã PIN chưa đúng. Vui lòng thử lại!</div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="btnCancelAdminPin" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Hủy</button>
+          <button id="btnSubmitAdminPin" type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Xác nhận</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN TEACHER DETAIL MODAL ==================== -->
+  <div id="adminTeacherDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 id="adminDetailName" class="text-base font-extrabold">Tiến trình học tập</h3>
+            <span id="adminDetailSource" class="px-2 py-0.5 rounded-full bg-white/15 text-lime-300 text-[10px] font-bold"></span>
+          </div>
+          <p id="adminDetailUpdated" class="text-[11px] text-slate-300 mt-0.5"></p>
+        </div>
+        <button id="btnCloseAdminDetail" type="button" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="adminDetailBody" class="p-5 overflow-y-auto custom-scroll space-y-5 text-xs"></div>
+    </div>
+  </div>
 
   <!-- Author & Version Footer -->
   <footer class="bg-white border-t border-slate-200 py-3.5 px-4 text-center text-xs text-slate-500">
@@ -1524,6 +1662,7 @@
         }
         fbState.cloudTeachers = (remoteTeachers && typeof remoteTeachers === 'object') ? remoteTeachers : {};
         renderCloudTeachersTable();
+        if (typeof renderAdminDashboard === 'function') renderAdminDashboard();
         fbState.lastSync = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
         setFbStatusUI(true);
       } catch (e) {
@@ -1534,26 +1673,12 @@
     function renderCloudTeachersTable() {
       const box = document.getElementById('cloudTeachersTable');
       if (!box) return;
-      const list = Object.values(fbState.cloudTeachers || {});
-      if (!list.length) {
-        box.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 text-slate-400 italic">Chưa có thầy/cô nào đăng nhập đồng bộ lên Firebase. Hãy đăng nhập tên thầy/cô ở góc trên để lưu dữ liệu đám mây!</div>`;
-        return;
-      }
-      list.sort((a, b) => (b.learnedCount || 0) - (a.learnedCount || 0));
-      box.innerHTML = list.map(t => {
-        const prac = t.totalPracticed || 0;
-        const acc = prac > 0 ? Math.round(((t.totalCorrect || 0) / prac) * 100) : 0;
-        return `
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-extrabold text-slate-900">${t.name || 'Giáo viên'}</span>
-              <span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 font-bold text-[10px]">${t.learnedCount || 0} từ</span>
-            </div>
-            <div class="text-[11px] text-slate-600">Đã luyện: <strong>${prac}</strong> câu · Chính xác: <strong>${acc}%</strong> · BioLingo: <strong class="text-amber-700">${(t.gameStats && t.gameStats.xp) ? t.gameStats.xp : 0} XP</strong></div>
-            <div class="text-[10px] text-slate-400">Cập nhật: ${t.updatedAt || 'Vừa xong'}</div>
-          </div>
-        `;
-      }).join('');
+      box.innerHTML = `
+        <span class="inline-flex items-center gap-1.5 font-medium">
+          <span>🔒</span>
+          <span>Danh sách và tiến trình cụ thể của các Thầy/Cô đã đăng nhập được bảo mật — chỉ <strong>Admin</strong> mới xem được.</span>
+        </span>
+      `;
     }
 
     let fbPushTimer = null;
@@ -7491,6 +7616,297 @@
     }
 
 
+
+    // =========================================================================
+    // 12. ADMIN DASHBOARD ENGINE (TEACHER LIST & DETAILED PROGRESS)
+    // =========================================================================
+    const adminState = {
+      unlocked: false,
+      pinMode: 'unlock', // 'unlock' | 'change'
+      pin: safeStorage.get('bioteach_admin_pin_v2', '1511')
+    };
+
+    function getMergedAllTeachers() {
+      const map = {};
+      // 1. Add cloud teachers from Firebase
+      Object.entries(fbState.cloudTeachers || {}).forEach(([k, t]) => {
+        if (!t || typeof t !== 'object') return;
+        const name = (t.name || k || 'Giáo viên').trim();
+        const key = sanitizeFbKey(name);
+        map[key] = {
+          key,
+          name,
+          source: 'Firebase',
+          learnedTerms: t.learnedTerms || {},
+          learnedCount: Number(t.learnedCount != null ? t.learnedCount : Object.keys(t.learnedTerms || {}).length),
+          sessions: Array.isArray(t.sessions) ? t.sessions : [],
+          masteredCommIds: Array.isArray(t.masteredCommIds) ? t.masteredCommIds : [],
+          gameStats: t.gameStats || { xp: 0, streak: 0, bestStreak: 0, stagesCompleted: {}, gamesPlayed: 0 },
+          totalPracticed: Number(t.totalPracticed || 0),
+          totalCorrect: Number(t.totalCorrect || 0),
+          updatedAt: t.updatedAt || 'Chưa rõ'
+        };
+      });
+
+      // 2. Merge local browser profiles (excluding 'Khách' unless it has real activity)
+      Object.values(TEACHER_PROFILES || {}).forEach(p => {
+        if (!p || !p.name) return;
+        const learnedObj = p.learnedTerms || {};
+        const learnedCount = Object.keys(learnedObj).length;
+        const sessions = Array.isArray(p.sessions) ? p.sessions : [];
+        const gs = p.gameStats || { xp: 0, streak: 0, bestStreak: 0, stagesCompleted: {}, gamesPlayed: 0 };
+        if (p.name === 'Khách' && learnedCount === 0 && sessions.length === 0 && (gs.xp || 0) === 0) return;
+
+        const key = sanitizeFbKey(p.name);
+        const totalCorrect = Object.values(learnedObj).reduce((s, r) => s + (r.correct || 0), 0);
+        const totalWrong = Object.values(learnedObj).reduce((s, r) => s + (r.wrong || 0), 0);
+        const totalPracticed = totalCorrect + totalWrong;
+
+        if (!map[key]) {
+          map[key] = {
+            key,
+            name: p.name,
+            source: 'Cục bộ',
+            learnedTerms: learnedObj,
+            learnedCount,
+            sessions,
+            masteredCommIds: Array.isArray(p.masteredCommIds) ? p.masteredCommIds : [],
+            gameStats: gs,
+            totalPracticed,
+            totalCorrect,
+            updatedAt: (sessions[0] && sessions[0].time) || p.createdAt || 'Hôm nay'
+          };
+        } else {
+          const ex = map[key];
+          ex.source = 'Firebase + Cục bộ';
+          ex.learnedTerms = { ...ex.learnedTerms, ...learnedObj };
+          ex.learnedCount = Math.max(ex.learnedCount, Object.keys(ex.learnedTerms).length);
+          const seenT = new Set(ex.sessions.map(s => s && s.time));
+          sessions.forEach(s => { if (s && !seenT.has(s.time)) ex.sessions.push(s); });
+          ex.masteredCommIds = Array.from(new Set([...ex.masteredCommIds, ...(p.masteredCommIds || [])]));
+          const mergedStages = { ...(ex.gameStats.stagesCompleted || {}), ...(gs.stagesCompleted || {}) };
+          Object.keys(gs.stagesCompleted || {}).forEach(sk => {
+            mergedStages[sk] = Math.max(Number(mergedStages[sk] || 0), Number(gs.stagesCompleted[sk] || 0));
+          });
+          ex.gameStats = {
+            xp: Math.max(Number(ex.gameStats.xp || 0), Number(gs.xp || 0)),
+            streak: Math.max(Number(ex.gameStats.streak || 0), Number(gs.streak || 0)),
+            bestStreak: Math.max(Number(ex.gameStats.bestStreak || 0), Number(gs.bestStreak || 0)),
+            stagesCompleted: mergedStages,
+            gamesPlayed: Math.max(Number(ex.gameStats.gamesPlayed || 0), Number(gs.gamesPlayed || 0))
+          };
+          ex.totalPracticed = Math.max(ex.totalPracticed, totalPracticed);
+          ex.totalCorrect = Math.max(ex.totalCorrect, totalCorrect);
+        }
+      });
+
+      return Object.values(map);
+    }
+
+    function renderAdminDashboard() {
+      if (!adminState.unlocked) return;
+      const all = getMergedAllTeachers();
+      const totalTermsCatalog = Math.max(1, getAllTerms().length);
+
+      // Update KPI cards
+      const totalLearned = all.reduce((s, t) => s + (t.learnedCount || 0), 0);
+      const totalSessions = all.reduce((s, t) => s + (t.sessions ? t.sessions.length : 0), 0);
+      const totalXp = all.reduce((s, t) => s + Number((t.gameStats && t.gameStats.xp) || 0), 0);
+      document.getElementById('adminKpiTeachers').textContent = all.length;
+      document.getElementById('adminKpiLearned').textContent = totalLearned;
+      document.getElementById('adminKpiSessions').textContent = totalSessions;
+      document.getElementById('adminKpiXp').textContent = `${totalXp} XP`;
+
+      // Filter & sort
+      const q = (document.getElementById('adminSearchInput')?.value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('adminSortSelect')?.value || 'xp';
+      let list = all.filter(t => !q || t.name.toLowerCase().includes(q));
+      list.sort((a, b) => {
+        if (sortBy === 'learned') return (b.learnedCount || 0) - (a.learnedCount || 0);
+        if (sortBy === 'practiced') return (b.totalPracticed || 0) - (a.totalPracticed || 0);
+        if (sortBy === 'name') return a.name.localeCompare(b.name, 'vi');
+        return Number((b.gameStats && b.gameStats.xp) || 0) - Number((a.gameStats && a.gameStats.xp) || 0);
+      });
+
+      const tbody = document.getElementById('adminTeacherTableBody');
+      if (!tbody) return;
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 px-4 text-center text-slate-400 italic">Chưa tìm thấy giáo viên nào đã đăng nhập. Khi thầy/cô đăng nhập tên ở góc trên và học/chơi game, tiến trình sẽ hiển thị ngay tại đây.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((t, idx) => {
+        const pct = Math.min(100, Math.round(((t.learnedCount || 0) / totalTermsCatalog) * 100));
+        const acc = t.totalPracticed > 0 ? Math.round((t.totalCorrect / t.totalPracticed) * 100) : 0;
+        const gs = t.gameStats || {};
+        const stagesDone = BIOLINGO_STAGES.filter(st => Number((gs.stagesCompleted || {})[st.id] || 0) > 0).length;
+        const srcBadge = t.source.includes('Firebase')
+          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">☁️ Firebase</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">💻 Cục bộ</span>';
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-3">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-teal-50 text-teal-800 font-black text-[11px] flex items-center justify-center shrink-0">${idx + 1}</span>
+                <div>
+                  <div class="font-extrabold text-slate-900">${escapeHtml(t.name)}</div>
+                  <div class="mt-0.5">${srcBadge}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-3 min-w-[140px]">
+              <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1">
+                <span>${t.learnedCount || 0} / ${totalTermsCatalog} từ</span>
+                <span class="text-teal-700">${pct}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-teal-600 rounded-full" style="width:${pct}%"></div>
+              </div>
+            </td>
+            <td class="py-3 px-3">
+              <div class="font-bold text-slate-800">${t.totalPracticed || 0} câu</div>
+              <div class="text-[11px] text-slate-500">Chính xác: <strong class="text-emerald-700">${acc}%</strong></div>
+            </td>
+            <td class="py-3 px-3">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold text-[10px]">⚡ ${gs.xp || 0} XP</span>
+                <span class="px-2 py-0.5 rounded-full bg-lime-100 text-lime-800 font-bold text-[10px]">🏆 ${stagesDone}/${BIOLINGO_STAGES.length} chặng</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Giao tiếp thuộc: <strong>${(t.masteredCommIds || []).length}</strong> thẻ · Chuỗi: <strong>${gs.streak || 0}</strong></div>
+            </td>
+            <td class="py-3 px-3 text-[11px] text-slate-500 whitespace-nowrap">${escapeHtml(t.updatedAt || 'Chưa rõ')}</td>
+            <td class="py-3 px-3 text-right">
+              <button type="button" data-teacher-key="${escapeAttr(t.key)}" class="btn-admin-view-detail px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-[11px] font-extrabold transition">
+                Xem tiến trình
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.btn-admin-view-detail').forEach(btn => {
+        btn.addEventListener('click', () => openAdminTeacherDetail(btn.dataset.teacherKey));
+      });
+    }
+
+    function openAdminTeacherDetail(teacherKey) {
+      const t = getMergedAllTeachers().find(x => x.key === teacherKey);
+      if (!t) return;
+      const gs = t.gameStats || { xp: 0, streak: 0, stagesCompleted: {}, gamesPlayed: 0 };
+      const acc = t.totalPracticed > 0 ? Math.round((t.totalCorrect / t.totalPracticed) * 100) : 0;
+
+      document.getElementById('adminDetailName').textContent = `Tiến trình học tập: ${t.name}`;
+      document.getElementById('adminDetailSource').textContent = t.source;
+      document.getElementById('adminDetailUpdated').textContent = `Cập nhật gần nhất: ${t.updatedAt || 'Chưa rõ'}`;
+
+      const stagesHtml = BIOLINGO_STAGES.map(st => {
+        const stars = Number((gs.stagesCompleted || {})[st.id] || 0);
+        return `
+          <div class="p-2.5 rounded-xl border ${stars > 0 ? 'border-emerald-200 bg-emerald-50/70' : 'border-slate-200 bg-slate-50'} flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-base">${st.emoji}</span>
+              <span class="font-bold text-slate-800 truncate">Chặng ${st.num}: ${st.title}</span>
+            </div>
+            <span class="shrink-0 font-bold">${stars > 0 ? '⭐'.repeat(stars) : '<span class="text-slate-400 text-[10px]">Chưa xong</span>'}</span>
+          </div>
+        `;
+      }).join('');
+
+      const sessionsHtml = (t.sessions && t.sessions.length)
+        ? t.sessions.slice(0, 12).map(s => `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-800 truncate">${escapeHtml(s.lesson || 'Ôn tập')}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(s.mode || '')} · ${escapeHtml(s.time || '')}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 font-extrabold shrink-0">${s.score}/${s.total}</span>
+            </div>
+          `).join('')
+        : '<div class="text-slate-400 italic">Chưa ghi nhận phiên luyện tập nào.</div>';
+
+      const learnedEntries = Object.values(t.learnedTerms || {});
+      const learnedHtml = learnedEntries.length
+        ? learnedEntries.slice(0, 30).map(item => `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-900 font-semibold">
+              <span>${escapeHtml(item.term || '')}</span>
+              <span class="text-[10px] text-emerald-700 font-bold">✓${item.correct || 0}</span>
+            </span>
+          `).join('')
+        : '<div class="text-slate-400 italic">Chưa có từ vựng nào được đánh dấu đã học.</div>';
+
+      document.getElementById('adminDetailBody').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-center">
+            <div class="text-[10px] font-bold text-teal-700 uppercase">Từ đã học</div>
+            <div class="text-lg font-black text-teal-900">${t.learnedCount || 0}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
+            <div class="text-[10px] font-bold text-emerald-700 uppercase">Chính xác</div>
+            <div class="text-lg font-black text-emerald-900">${acc}%</div>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-center">
+            <div class="text-[10px] font-bold text-amber-700 uppercase">Game BioLingo</div>
+            <div class="text-lg font-black text-amber-900">${gs.xp || 0} XP</div>
+          </div>
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
+            <div class="text-[10px] font-bold text-indigo-700 uppercase">Giao tiếp thuộc</div>
+            <div class="text-lg font-black text-indigo-900">${(t.masteredCommIds || []).length} thẻ</div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide">Tiến độ 6 Chặng Game BioLingo</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${stagesHtml}</div>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide">Lịch sử phiên luyện tập &amp; Game gần nhất</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${sessionsHtml}</div>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide">Các thuật ngữ đã học (${learnedEntries.length} từ)</h4>
+          <div class="flex flex-wrap gap-1.5">${learnedHtml}</div>
+        </div>
+      `;
+      document.getElementById('adminTeacherDetailModal').classList.remove('hidden');
+    }
+
+    function exportAdminTeachersCsv() {
+      const list = getMergedAllTeachers();
+      const header = ['STT', 'Ho ten Giao vien', 'Nguon du lieu', 'Tu vung da hoc', 'Cau da luyen', 'Ti le dung (%)', 'Diem XP BioLingo', 'So chang BioLingo', 'The giao tiep da thuoc', 'Cap nhat gan nhat'];
+      const rows = list.map((t, i) => {
+        const acc = t.totalPracticed > 0 ? Math.round((t.totalCorrect / t.totalPracticed) * 100) : 0;
+        const gs = t.gameStats || {};
+        const stagesDone = BIOLINGO_STAGES.filter(st => Number((gs.stagesCompleted || {})[st.id] || 0) > 0).length;
+        return [
+          i + 1,
+          `"${String(t.name || '').replace(/"/g, '""')}"`,
+          `"${t.source}"`,
+          t.learnedCount || 0,
+          t.totalPracticed || 0,
+          acc,
+          gs.xp || 0,
+          `${stagesDone}/${BIOLINGO_STAGES.length}`,
+          (t.masteredCommIds || []).length,
+          `"${String(t.updatedAt || '').replace(/"/g, '""')}"`
+        ].join(',');
+      });
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BioTeach_TienDo_GiaoVien_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất bảng tiến trình giáo viên ra file Excel (CSV)!');
+    }
+
+
     function switchTab(tabName) {
       document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
       document.getElementById('view-' + tabName).classList.remove('hidden');
@@ -8007,6 +8423,85 @@
       });
       document.getElementById('btnCheerSpeakEn').addEventListener('click', () => {
         if (gameState.lastCheerEn) speakText(gameState.lastCheerEn, 0.7);
+      });
+
+      // Admin Dashboard bindings
+      const adminPinModal = document.getElementById('adminPinModal');
+      const openAdminPinModal = (mode = 'unlock') => {
+        adminState.pinMode = mode;
+        document.getElementById('adminPinError').classList.add('hidden');
+        document.getElementById('adminPinInput').value = '';
+        if (mode === 'change') {
+          document.getElementById('adminPinModalTitle').textContent = 'Đổi mã PIN Quản trị Admin';
+          document.getElementById('adminPinHelpText').textContent = 'Nhập mã PIN mới (từ 4 ký tự trở lên) để bảo vệ trang quản trị trên thiết bị này.';
+        } else {
+          document.getElementById('adminPinModalTitle').textContent = 'Đăng nhập Quản trị Admin';
+          document.getElementById('adminPinHelpText').textContent = 'Nhập mã PIN quản trị để xem danh sách và tiến trình học tập chi tiết của tất cả giáo viên.';
+        }
+        adminPinModal.classList.remove('hidden');
+        setTimeout(() => document.getElementById('adminPinInput').focus(), 80);
+      };
+
+      document.getElementById('btnOpenAdminPanel').addEventListener('click', () => {
+        if (adminState.unlocked) {
+          const card = document.getElementById('adminDashboardCard');
+          card.classList.remove('hidden');
+          renderAdminDashboard();
+          card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          openAdminPinModal('unlock');
+        }
+      });
+      document.getElementById('btnCloseAdminPin').addEventListener('click', () => adminPinModal.classList.add('hidden'));
+      document.getElementById('btnCancelAdminPin').addEventListener('click', () => adminPinModal.classList.add('hidden'));
+      document.getElementById('adminPinForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const val = document.getElementById('adminPinInput').value.trim();
+        if (adminState.pinMode === 'change') {
+          if (val.length < 4) {
+            const err = document.getElementById('adminPinError');
+            err.textContent = 'Mã PIN mới cần ít nhất 4 ký tự.';
+            err.classList.remove('hidden');
+            return;
+          }
+          adminState.pin = val;
+          safeStorage.set('bioteach_admin_pin_v2', val);
+          adminPinModal.classList.add('hidden');
+          showToast('Đã cập nhật mã PIN Quản trị Admin!');
+          return;
+        }
+        if (val === String(adminState.pin)) {
+          adminState.unlocked = true;
+          adminPinModal.classList.add('hidden');
+          const card = document.getElementById('adminDashboardCard');
+          card.classList.remove('hidden');
+          await pullCloudTeachers();
+          renderAdminDashboard();
+          card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          showToast('Đã mở khóa Bảng Quản trị Admin!');
+        } else {
+          const err = document.getElementById('adminPinError');
+          err.textContent = 'Mã PIN chưa đúng. Vui lòng thử lại!';
+          err.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btnAdminLock').addEventListener('click', () => {
+        adminState.unlocked = false;
+        document.getElementById('adminDashboardCard').classList.add('hidden');
+        showToast('Đã khóa Bảng Quản trị Admin.');
+      });
+      document.getElementById('btnAdminChangePin').addEventListener('click', () => openAdminPinModal('change'));
+      document.getElementById('btnAdminRefresh').addEventListener('click', async () => {
+        showToast('Đang cập nhật tiến trình giáo viên từ Firebase...');
+        await pullCloudTeachers();
+        renderAdminDashboard();
+      });
+      document.getElementById('btnAdminExportCsv').addEventListener('click', exportAdminTeachersCsv);
+      document.getElementById('adminSearchInput').addEventListener('input', renderAdminDashboard);
+      document.getElementById('adminSortSelect').addEventListener('change', renderAdminDashboard);
+      document.getElementById('btnCloseAdminDetail').addEventListener('click', () => {
+        document.getElementById('adminTeacherDetailModal').classList.add('hidden');
       });
 
       setBioLingoTier(gameState.tier);
