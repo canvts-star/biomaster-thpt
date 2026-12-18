@@ -10,7 +10,99 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <style>
+    /* BioLingo Duolingo-style tactile 3D controls & animations */
+    .duo-btn {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.14);
+    }
+    .duo-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.14);
+    }
+    .duo-btn-green {
+      background-color: #58cc02;
+      color: #ffffff;
+      box-shadow: 0 4px 0 #46a302;
+    }
+    .duo-btn-green:hover:not(:disabled) {
+      background-color: #61e002;
+    }
+    .duo-btn-green:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #46a302;
+    }
+    .duo-node {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .duo-node:hover {
+      transform: translateY(-2px);
+    }
+    .duo-node:active {
+      transform: translateY(3px);
+    }
+    @keyframes duoShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .duo-shake { animation: duoShake 0.35s ease; }
+    @keyframes duoPop {
+      0% { transform: scale(0.92); opacity: 0.7; }
+      60% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .duo-pop { animation: duoPop 0.28s ease; }
+    @keyframes bioFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.22; }
+      50% { transform: translateY(-14px) rotate(8deg); opacity: 0.42; }
+    }
+    @keyframes bioFloatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.16; }
+      50% { transform: translateY(12px) rotate(-10deg); opacity: 0.34; }
+    }
+    @keyframes owlBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.04); }
+    }
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-140%) skewX(-20deg); }
+      100% { transform: translateX(260%) skewX(-20deg); }
+    }
+    @keyframes haloPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(132, 204, 22, 0.55), 0 6px 0 #3f8f02; }
+      50% { box-shadow: 0 0 0 12px rgba(132, 204, 22, 0), 0 6px 0 #3f8f02; }
+    }
+    .bio-float { animation: bioFloat 4.6s ease-in-out infinite; }
+    .bio-float-slow { animation: bioFloatSlow 6.2s ease-in-out infinite; }
+    .owl-bounce { animation: owlBounce 2.6s ease-in-out infinite; }
+    .owl-halo { animation: haloPulse 2.4s ease-in-out infinite; }
+    .btn-shimmer {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-shimmer::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; width: 42%; height: 100%;
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.42) 50%, rgba(255,255,255,0) 100%);
+      animation: shimmerSweep 2.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .bio-glass-card {
+      background: rgba(255, 255, 255, 0.10);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .bio-glass-card:hover {
+      transform: translateY(-3px);
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(163, 230, 53, 0.55);
+    }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #f8fafc;
@@ -128,6 +220,11 @@
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
           <span>4. Thống kê truy cập</span>
         </button>
+        <button data-tab="game" type="button" class="nav-tab inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+          <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+          <span>5. Game BioLingo</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-lime-400 text-slate-900 text-[9px] font-black leading-none">MỚI</span>
+        </button>
       </nav>
     </div>
   </header>
@@ -159,6 +256,9 @@
               </button>
               <button id="btnIntroPractice" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
                 <i data-lucide="brain" class="w-3.5 h-3.5"></i> Luyện tập 5–20 câu
+              </button>
+              <button id="btnIntroGame" type="button" class="btn-shimmer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#58cc02] to-emerald-600 hover:from-[#61e002] hover:to-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+                <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i> ✨ Chơi Game BioLingo (Mới)
               </button>
             </div>
           </div>
@@ -626,6 +726,358 @@
         <div id="teacherSessionList" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs"></div>
       </div>
     </section>
+
+    <!-- ==================== TAB 5: BIOLINGO GAME (DUOLINGO STYLE) ==================== -->
+    <section id="view-game" class="tab-view hidden space-y-5">
+      <!-- Game Introduction & Impressive Animated Hero Card -->
+      <div id="gameIntroCard" class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-teal-900 to-emerald-800 text-white p-5 sm:p-7 shadow-lg border border-emerald-700/60">
+        <!-- Ambient Glowing Orbs & Floating Biology Particles -->
+        <div class="pointer-events-none absolute -top-20 -right-16 w-64 h-64 rounded-full bg-lime-400/20 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-teal-400/20 blur-3xl"></div>
+        <span class="pointer-events-none select-none absolute top-5 right-10 text-3xl bio-float">🧬</span>
+        <span class="pointer-events-none select-none absolute bottom-6 right-28 text-2xl bio-float-slow">🌿</span>
+        <span class="pointer-events-none select-none absolute top-24 right-44 text-2xl bio-float" style="animation-delay:1.1s;">🔬</span>
+        <span class="pointer-events-none select-none absolute bottom-10 left-1/3 text-xl bio-float-slow" style="animation-delay:0.7s;">✨</span>
+
+        <div class="relative z-10 space-y-5">
+          <!-- Hero Header Row -->
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="flex items-start gap-4 max-w-3xl">
+              <div class="owl-bounce owl-halo w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-gradient-to-br from-[#58cc02] to-emerald-500 flex items-center justify-center shrink-0 text-3xl sm:text-4xl border-2 border-lime-300/80">
+                🦉
+              </div>
+              <div class="space-y-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="btn-shimmer inline-flex items-center gap-1 px-3 py-1 rounded-full bg-lime-400 text-emerald-950 text-[10px] sm:text-[11px] font-black uppercase tracking-wider shadow-xs">
+                    ✨ Trải nghiệm mới · Chuẩn Duolingo
+                  </span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-lime-200 text-[11px] font-bold border border-white/15">
+                    Dành riêng cho GV Sinh học THPT
+                  </span>
+                </div>
+                <h2 class="text-lg sm:text-2xl font-black leading-tight tracking-tight">
+                  <span class="text-white">Game BioLingo:</span>
+                  <span class="bg-gradient-to-r from-lime-300 via-emerald-200 to-amber-200 bg-clip-text text-transparent"> Chơi 3 phút mỗi ngày — Tự tin giảng Sinh bằng Tiếng Anh!</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-emerald-100/95 leading-relaxed">
+                  Tạm biệt cảm giác khô khan hay ngại phát âm sai! <strong>BioLingo</strong> dẫn dắt Thầy/Cô nhẹ nhàng từ những từ đơn <strong>Vỡ lòng (không trừ tim)</strong> đến câu giảng tương tác sinh động trên bục giảng — vừa chơi vui như giải đố, vừa tự động lưu điểm XP lên Firebase.
+                </p>
+              </div>
+            </div>
+
+            <button id="btnToggleGameGuide" type="button" class="shrink-0 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold transition backdrop-blur-xs">
+              Thu gọn giới thiệu
+            </button>
+          </div>
+
+          <!-- Collapsible Showcase Body -->
+          <div id="gameGuideBody" class="space-y-5">
+            <!-- 4 Interactive Glass Feature Pillars -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="bio-glass-card rounded-2xl p-3.5 space-y-1.5">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-lime-400/20 border border-lime-300/40 flex items-center justify-center text-lg">🌱</span>
+                  <span class="text-xs font-extrabold text-lime-200">Bắt đầu từ Vỡ lòng</span>
+                </div>
+                <p class="text-[11px] text-emerald-100/85 leading-relaxed">Từ đơn quen thuộc, chỉ 3 đáp án, ghép 3 cặp dễ nhớ và <strong>Tim vô hạn (∞ ❤️)</strong> không áp lực.</p>
+              </div>
+
+              <div class="bio-glass-card rounded-2xl p-3.5 space-y-1.5">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-sky-400/20 border border-sky-300/40 flex items-center justify-center text-lg">🧩</span>
+                  <span class="text-xs font-extrabold text-sky-200">4 kiểu chơi cuốn hút</span>
+                </div>
+                <p class="text-[11px] text-emerald-100/85 leading-relaxed">Đan xen <strong>Nghe chậm chọn nghĩa</strong>, <strong>Xếp từ</strong> (có gợi ý), <strong>Ghép thẻ nhanh</strong> và <strong>Điền từ</strong>.</p>
+              </div>
+
+              <div class="bio-glass-card rounded-2xl p-3.5 space-y-1.5">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-lg">🚀</span>
+                  <span class="text-xs font-extrabold text-amber-200">Nâng cấp 4 bậc tự nhiên</span>
+                </div>
+                <p class="text-[11px] text-emerald-100/85 leading-relaxed">Quen tay rồi lên dần: <strong>Vỡ lòng → Cơ bản → Giao tiếp lớp → Nâng cao</strong> (thưởng x1.5 XP).</p>
+              </div>
+
+              <div class="bio-glass-card rounded-2xl p-3.5 space-y-1.5">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-pink-400/20 border border-pink-300/40 flex items-center justify-center text-lg">💐</span>
+                  <span class="text-xs font-extrabold text-pink-200">Cổ vũ &amp; Tự chọn chặng</span>
+                </div>
+                <p class="text-[11px] text-emerald-100/85 leading-relaxed">Tùy chọn <strong>đi tiếp</strong> hoặc <strong>làm lại bài cũ</strong>; cuối mỗi chặng đều có lời chúc mừng ấm áp &amp; pháo hoa.</p>
+              </div>
+            </div>
+
+            <!-- Action Bar with Shimmering CTA -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-white/15">
+              <div class="flex items-center gap-2 flex-wrap text-[11px] text-emerald-100">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 font-semibold">🎧 Giọng Anh–Anh chậm rõ 0.40x–0.50x</span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 font-semibold">☁️ Tự động lưu XP lên Firebase</span>
+              </div>
+              <button id="btnGameQuickStart" type="button" class="btn-shimmer duo-btn duo-btn-green inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wide">
+                <i data-lucide="rocket" class="w-4 h-4"></i>
+                <span>Bắt đầu hành trình Vỡ lòng ngay!</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BioLingo HUD Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold">
+            <span>⚡</span>
+            <span id="gameHudXp">0 XP</span>
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 text-xs font-extrabold">
+            <span>🔥</span>
+            <span id="gameHudStreak">Chuỗi: 0</span>
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-extrabold">
+            <span>🏆</span>
+            <span id="gameHudStages">0/6 chặng</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnGameSoundToggle" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5 text-teal-700"></i>
+            <span id="gameSoundLabel">Âm thanh Game: Bật</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4-TIER DIFFICULTY LADDER (Vỡ lòng -> Nâng cao) -->
+      <div id="gameTierBar" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Chọn bậc độ khó (Bắt đầu từ Vỡ lòng, rồi từ từ nâng cấp)</h3>
+            <p id="gameTierDesc" class="text-[11px] text-teal-700 font-semibold mt-0.5">🌱 Cấp 1 — Vỡ lòng: Từ đơn ngắn dễ nhớ, chọn 3 đáp án, ghép 3 cặp, tim vô hạn (∞ ❤️) không áp lực.</p>
+          </div>
+          <span id="gameTierXpMult" class="px-2.5 py-1 rounded-full bg-lime-100 text-lime-900 text-[11px] font-extrabold">6 thử thách nhẹ · Tim ∞</span>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2" id="gameTierButtons">
+          <button type="button" data-tier="1" class="game-tier-btn text-left p-3 rounded-xl border-2 border-lime-500 bg-lime-50 text-lime-950 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold">🌱 Cấp 1: Vỡ lòng</span>
+              <span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-lime-200 text-lime-900">Dễ nhất</span>
+            </div>
+            <div class="text-[11px] text-slate-600 mt-1">Từ đơn · 3 đáp án · Không trừ tim</div>
+          </button>
+          <button type="button" data-tier="2" class="game-tier-btn text-left p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-teal-300 text-slate-800 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold">🌿 Cấp 2: Cơ bản</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">5 tim</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1">Từ &amp; câu 3–5 từ · Có nút gợi ý</div>
+          </button>
+          <button type="button" data-tier="3" class="game-tier-btn text-left p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-sky-300 text-slate-800 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold">🌳 Cấp 3: Giao tiếp</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">x1.2 XP</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1">Đủ 4 dạng · Câu giảng trên lớp</div>
+          </button>
+          <button type="button" data-tier="4" class="game-tier-btn text-left p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-violet-300 text-slate-800 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold">🏆 Cấp 4: Nâng cao</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">x1.5 XP</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1">Nghe thuần tiếng Anh · Xếp câu dài</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- LOBBY: Duolingo Winding Path + Quick Lesson Launcher -->
+      <div id="gameLobbyArea" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left 8 cols: Winding Duolingo Stage Path -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Bản đồ Chặng BioLingo</h3>
+              <p class="text-xs text-slate-500">Thầy/Cô có thể tùy chọn <strong>đi tiếp chặng mới</strong> hoặc <strong>làm lại bất kỳ chặng cũ nào</strong> để ôn chắc hơn.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 text-[11px] font-bold">Mở sẵn cả 6 chặng</span>
+          </div>
+
+          <!-- Quick Continue vs Redo Old Stage Controls -->
+          <div id="gameQuickResumeBar" class="rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50/70 to-amber-50/70 border border-teal-200/80 p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <button id="btnQuickContinueStage" type="button" class="duo-btn duo-btn-green inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                <span id="quickContinueLabel">Đi tiếp Chặng 1</span>
+              </button>
+              <div id="quickRedoGroup" class="hidden inline-flex items-center gap-1.5 flex-wrap">
+                <select id="oldStageSelect" class="rounded-xl border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400"></select>
+                <button id="btnQuickRedoOld" type="button" class="duo-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  <span>Làm lại bài cũ</span>
+                </button>
+              </div>
+            </div>
+            <span id="quickResumeHint" class="text-[11px] font-semibold text-teal-800">Bắt đầu từ Chặng 1 hoặc chọn chặng bất kỳ bên dưới</span>
+          </div>
+
+          <div id="gamePathContainer" class="relative py-2 space-y-5"></div>
+        </div>
+
+        <!-- Right 4 cols: Custom Lesson Game & Tips -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+            <div class="flex items-center gap-2">
+              <div class="w-9 h-9 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center">
+                <i data-lucide="book-marked" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">Chơi theo Bài sắp dạy</h4>
+                <p class="text-[11px] text-slate-500">Chọn 1 trong 89 bài SGK Sinh học</p>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              <div>
+                <label for="gameGradeSelect" class="block text-[11px] font-bold text-slate-600 mb-1">Khối lớp</label>
+                <select id="gameGradeSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                  <option value="10">Sinh học 10 (25 bài)</option>
+                  <option value="11">Sinh học 11 (29 bài)</option>
+                  <option value="12">Sinh học 12 (35 bài)</option>
+                </select>
+              </div>
+              <div>
+                <label for="gameLessonSelect" class="block text-[11px] font-bold text-slate-600 mb-1">Bài học cụ thể</label>
+                <select id="gameLessonSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+              </div>
+              <button id="btnStartLessonGame" type="button" class="duo-btn w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>Bắt đầu ván game bài này</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-gradient-to-br from-slate-50 to-teal-50/50 rounded-2xl border border-slate-200 p-4 space-y-2.5">
+            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+              <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500"></i>
+              <span>4 kiểu thử thách trong mỗi ván</span>
+            </h4>
+            <ul class="space-y-1.5 text-xs text-slate-600">
+              <li class="flex items-start gap-2"><span class="font-bold text-teal-700">🎧 Nghe chọn nghĩa:</span> Nghe phát âm Anh–Anh chậm rõ và chọn nghĩa đúng.</li>
+              <li class="flex items-start gap-2"><span class="font-bold text-lime-700">🧩 Xếp từ thành câu:</span> Chạm từng từ tiếng Anh để ghép thành câu giảng ngắn.</li>
+              <li class="flex items-start gap-2"><span class="font-bold text-sky-700">🔗 Ghép cặp thẻ:</span> Nối nhanh 4 cặp thuật ngữ Anh – Việt (bấm là nghe phát âm).</li>
+              <li class="flex items-start gap-2"><span class="font-bold text-violet-700">✍️ Điền từ vào câu:</span> Chọn thuật ngữ hoàn chỉnh câu giảng trên lớp.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIVE GAMEPLAY ARENA -->
+      <div id="gamePlayArea" class="hidden max-w-3xl mx-auto bg-white rounded-3xl border-2 border-slate-200 shadow-md overflow-hidden">
+        <!-- Top Progress & Hearts Bar -->
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center gap-3">
+          <button id="btnExitGame" type="button" title="Thoát về bản đồ" class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-500 flex items-center justify-center shrink-0 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+          <div class="flex-1 space-y-1">
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
+              <span id="gameStageTitleLabel" class="truncate">Chặng 1</span>
+              <span id="gameStepCounter">Câu 1 / 8</span>
+            </div>
+            <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="gameProgressBar" class="h-full bg-[#58cc02] rounded-full transition-all duration-300" style="width: 10%"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="gameComboPill" class="hidden px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-black">🔥 x2</span>
+            <span id="gameSessionXpPill" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">+0 XP</span>
+            <div id="gameHeartsBox" class="inline-flex items-center gap-0.5 text-sm sm:text-base font-bold" aria-label="Số tim còn lại"></div>
+          </div>
+        </div>
+
+        <!-- Challenge Stage -->
+        <div id="gameStageContent" class="p-5 sm:p-7 min-h-[340px] flex flex-col justify-between space-y-5"></div>
+
+        <!-- Duolingo Bottom Feedback & Action Bar -->
+        <div id="gameFeedbackBar" class="px-5 sm:px-7 py-4 border-t-2 border-slate-200 bg-slate-50 transition-colors">
+          <div id="gameActionRow" class="flex flex-wrap items-center justify-between gap-3">
+            <button id="btnGameSkip" type="button" class="duo-btn px-4 py-2.5 rounded-xl bg-white border-2 border-slate-200 hover:bg-slate-100 text-slate-600 text-xs sm:text-sm font-extrabold uppercase tracking-wide">
+              Bỏ qua
+            </button>
+            <button id="btnGameCheck" type="button" disabled class="duo-btn duo-btn-green disabled:opacity-40 disabled:cursor-not-allowed px-7 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold uppercase tracking-wide">
+              Kiểm tra
+            </button>
+          </div>
+          <div id="gameResultRow" class="hidden flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div id="gameFeedbackIcon" class="w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0 font-black">✓</div>
+              <div>
+                <div id="gameFeedbackTitle" class="text-sm sm:text-base font-extrabold">Tuyệt vời!</div>
+                <div id="gameFeedbackDetail" class="text-xs sm:text-sm font-medium mt-0.5"></div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 ml-auto">
+              <button id="btnGameReplayAudio" type="button" class="px-3 py-2 rounded-xl bg-white/90 border border-slate-300 hover:bg-white text-slate-700 text-xs font-bold inline-flex items-center gap-1">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Nghe lại
+              </button>
+              <button id="btnGameNext" type="button" class="duo-btn px-6 py-2.5 rounded-xl text-white text-xs sm:text-sm font-extrabold uppercase tracking-wide">
+                Tiếp tục →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULT / CELEBRATION SCREEN -->
+      <div id="gameResultArea" class="hidden max-w-2xl mx-auto bg-white rounded-3xl border-2 border-lime-300 p-6 sm:p-8 shadow-md text-center space-y-5 duo-pop">
+        <div id="gameResultEmoji" class="text-5xl">🏆</div>
+        <div class="space-y-1">
+          <h3 id="gameResultHeading" class="text-xl sm:text-2xl font-black text-slate-900">Hoàn thành xuất sắc!</h3>
+          <p id="gameResultSub" class="text-xs sm:text-sm text-slate-600"></p>
+        </div>
+        <div id="gameResultStars" class="text-3xl tracking-widest">⭐⭐⭐</div>
+        <!-- Congratulatory & Encouraging Message Card for Teachers -->
+        <div id="gameCheerBanner" class="rounded-2xl bg-gradient-to-br from-emerald-50 via-lime-50/70 to-amber-50 border-2 border-emerald-200 p-4 text-left space-y-2 max-w-xl mx-auto">
+          <div class="flex items-start gap-3">
+            <div class="text-2xl shrink-0">💐</div>
+            <div class="space-y-1 flex-1">
+              <div id="gameCheerQuote" class="text-sm font-extrabold text-emerald-950 leading-relaxed"></div>
+              <div id="gameCheerTip" class="text-xs text-slate-600 leading-relaxed"></div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-emerald-200/70">
+            <span id="gameCheerEnText" class="text-xs font-bold text-teal-800 italic"></span>
+            <button id="btnCheerSpeakEn" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-teal-200 hover:bg-teal-50 text-teal-800 text-[11px] font-bold inline-flex items-center gap-1 shrink-0">
+              <i data-lucide="volume-2" class="w-3 h-3"></i> Nghe lời khen
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto">
+          <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3">
+            <div class="text-[11px] font-bold text-amber-700 uppercase">Điểm XP</div>
+            <div id="gameResXp" class="text-xl font-black text-amber-800">+80</div>
+          </div>
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3">
+            <div class="text-[11px] font-bold text-emerald-700 uppercase">Chính xác</div>
+            <div id="gameResAcc" class="text-xl font-black text-emerald-800">100%</div>
+          </div>
+          <div class="rounded-2xl bg-orange-50 border border-orange-200 p-3">
+            <div class="text-[11px] font-bold text-orange-700 uppercase">Combo cao nhất</div>
+            <div id="gameResCombo" class="text-xl font-black text-orange-700">x5</div>
+          </div>
+        </div>
+        <div id="gameResSyncNote" class="text-xs text-teal-700 font-semibold"></div>
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button id="btnGameReplayStage" type="button" class="duo-btn px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold">
+            ↺ Làm lại bài này
+          </button>
+          <button id="btnGameNextStage" type="button" class="duo-btn duo-btn-green px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold">
+            ▶ Đi tiếp chặng mới →
+          </button>
+          <button id="btnGameLevelUp" type="button" class="hidden duo-btn px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-extrabold">
+            ⬆️ Nâng lên Cấp tiếp theo!
+          </button>
+          <button id="btnGameBackToMap" type="button" class="duo-btn px-5 py-2.5 rounded-xl bg-white border-2 border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-extrabold">
+            🗺️ Chọn chặng / bài cũ
+          </button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Author & Version Footer -->
@@ -865,8 +1317,12 @@
           learnedTerms: {},
           sessions: [],
           masteredCommIds: [],
+          gameStats: { xp: 0, streak: 0, bestStreak: 0, stagesCompleted: {}, gamesPlayed: 0 },
           createdAt: new Date().toLocaleDateString('vi-VN')
         };
+      }
+      if (!TEACHER_PROFILES[key].gameStats) {
+        TEACHER_PROFILES[key].gameStats = { xp: 0, streak: 0, bestStreak: 0, stagesCompleted: {}, gamesPlayed: 0 };
       }
       return TEACHER_PROFILES[key];
     }
@@ -995,6 +1451,7 @@
           learnedCount: Object.keys(learnedObj).length,
           sessions: (prof.sessions || []).slice(0, 30),
           masteredCommIds: prof.masteredCommIds || [],
+          gameStats: prof.gameStats || { xp: 0, streak: 0, bestStreak: 0, stagesCompleted: {}, gamesPlayed: 0 },
           totalPracticed: totalCorrect + totalWrong,
           totalCorrect,
           updatedAt: new Date().toLocaleString('vi-VN', { hour12: false })
@@ -1021,10 +1478,26 @@
           (remote.sessions || []).forEach(s => { if (s && !localTimes.has(s.time)) mergedSessions.push(s); });
           local.sessions = mergedSessions.slice(0, 30);
           local.masteredCommIds = Array.from(new Set([...(remote.masteredCommIds || []), ...(local.masteredCommIds || [])]));
+          if (remote.gameStats) {
+            const lg = local.gameStats || { xp: 0, streak: 0, bestStreak: 0, stagesCompleted: {}, gamesPlayed: 0 };
+            const rg = remote.gameStats;
+            const mergedStages = { ...(rg.stagesCompleted || {}), ...(lg.stagesCompleted || {}) };
+            Object.keys(rg.stagesCompleted || {}).forEach(k => {
+              mergedStages[k] = Math.max(Number(rg.stagesCompleted[k] || 0), Number((lg.stagesCompleted || {})[k] || 0));
+            });
+            local.gameStats = {
+              xp: Math.max(Number(lg.xp || 0), Number(rg.xp || 0)),
+              streak: Math.max(Number(lg.streak || 0), Number(rg.streak || 0)),
+              bestStreak: Math.max(Number(lg.bestStreak || 0), Number(rg.bestStreak || 0)),
+              stagesCompleted: mergedStages,
+              gamesPlayed: Math.max(Number(lg.gamesPlayed || 0), Number(rg.gamesPlayed || 0))
+            };
+          }
           saveTeacherProfiles(false);
           if (typeof drillState !== 'undefined') drillState.masteredIds = local.masteredCommIds;
           updateTeacherUI();
           renderVocabView();
+          if (typeof renderGameLobby === 'function') renderGameLobby();
         }
         await pushTeacherProfileToFirebase(name);
       } catch (e) { /* offline safe */ }
@@ -1076,7 +1549,7 @@
               <span class="font-extrabold text-slate-900">${t.name || 'Giáo viên'}</span>
               <span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 font-bold text-[10px]">${t.learnedCount || 0} từ</span>
             </div>
-            <div class="text-[11px] text-slate-600">Đã luyện: <strong>${prac}</strong> câu · Chính xác: <strong>${acc}%</strong></div>
+            <div class="text-[11px] text-slate-600">Đã luyện: <strong>${prac}</strong> câu · Chính xác: <strong>${acc}%</strong> · BioLingo: <strong class="text-amber-700">${(t.gameStats && t.gameStats.xp) ? t.gameStats.xp : 0} XP</strong></div>
             <div class="text-[10px] text-slate-400">Cập nhật: ${t.updatedAt || 'Vừa xong'}</div>
           </div>
         `;
@@ -5370,6 +5843,15 @@
       return String(str || '').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     // =========================================================================
     // 8. TAB 2: MULTI-LEVEL PRACTICE ENGINE (5, 10, 15, 20 QUESTIONS)
     // =========================================================================
@@ -5945,6 +6427,1070 @@
       setTimeout(() => t.classList.add('hidden'), 2600);
     }
 
+
+    // =========================================================================
+    // 11. BIOLINGO GAME ENGINE (DUOLINGO-STYLE LEARNING PATH & CHALLENGES)
+    // =========================================================================
+    const BIOLINGO_STAGES = [
+      {
+        id: 'stage-1', num: 1, title: 'Khởi động Sinh học 10',
+        subtitle: 'Giới thiệu môn Sinh & Thành phần hoá học tế bào',
+        emoji: '🌱', color: '#58cc02', shadow: '#46a302', badgeBg: 'bg-lime-100 text-lime-800',
+        filter: t => t.lessonId.startsWith('10-') && Number(t.lessonId.split('-')[1]) <= 7
+      },
+      {
+        id: 'stage-2', num: 2, title: 'Tế bào & Chuyển hoá',
+        subtitle: 'Cấu trúc tế bào, Quang hợp, Hô hấp & Phân bào',
+        emoji: '🔬', color: '#0ea5e9', shadow: '#0284c7', badgeBg: 'bg-sky-100 text-sky-800',
+        filter: t => t.lessonId.startsWith('10-') && Number(t.lessonId.split('-')[1]) >= 8
+      },
+      {
+        id: 'stage-3', num: 3, title: 'Sinh học Cơ thể 11',
+        subtitle: 'Trao đổi chất, Cảm ứng, Sinh trưởng & Sinh sản',
+        emoji: '🌿', color: '#14b8a6', shadow: '#0f766e', badgeBg: 'bg-teal-100 text-teal-800',
+        filter: t => t.lessonId.startsWith('11-')
+      },
+      {
+        id: 'stage-4', num: 4, title: 'Di truyền học 12',
+        subtitle: 'DNA, RNA, Đột biến, Mendel & Di truyền người',
+        emoji: '🧬', color: '#8b5cf6', shadow: '#6d28d9', badgeBg: 'bg-violet-100 text-violet-800',
+        filter: t => t.lessonId.startsWith('12-') && Number(t.lessonId.split('-')[1]) <= 18
+      },
+      {
+        id: 'stage-5', num: 5, title: 'Tiến hoá & Sinh thái 12',
+        subtitle: 'Chọn lọc tự nhiên, Quần thể & Hệ sinh thái',
+        emoji: '🌍', color: '#f59e0b', shadow: '#d97706', badgeBg: 'bg-amber-100 text-amber-800',
+        filter: t => t.lessonId.startsWith('12-') && Number(t.lessonId.split('-')[1]) >= 19
+      },
+      {
+        id: 'stage-6', num: 6, title: 'Giao tiếp Lớp học GV ↔ HS',
+        subtitle: 'Mẫu câu ngắn chào lớp, giảng bài & khen học sinh',
+        emoji: '🗣️', color: '#ec4899', shadow: '#be185d', badgeBg: 'bg-pink-100 text-pink-800',
+        isComm: true
+      }
+    ];
+
+    const BIOLINGO_TIERS = {
+      1: {
+        id: 1, name: 'Cấp 1: Vỡ lòng', short: '🌱 Vỡ lòng',
+        desc: '🌱 Cấp 1 — Vỡ lòng: Từ đơn ngắn dễ nhớ, chọn 3 đáp án, ghép 3 cặp, tim vô hạn (∞ ❤️) không áp lực.',
+        badge: '6 thử thách nhẹ · Tim ∞',
+        unlimitedHearts: true, rounds: 6, choiceCount: 3, matchPairs: 3, xpMult: 1.0, speakRate: 0.50, blindListen: false
+      },
+      2: {
+        id: 2, name: 'Cấp 2: Cơ bản', short: '🌿 Cơ bản',
+        desc: '🌿 Cấp 2 — Cơ bản: Thêm xếp câu cực ngắn (3–5 từ có nút gợi ý) và ghép 4 cặp thẻ, 5 trái tim ❤️.',
+        badge: '7 thử thách · 5 tim ❤️',
+        unlimitedHearts: false, rounds: 7, choiceCount: 3, matchPairs: 4, xpMult: 1.0, speakRate: 0.58, blindListen: false
+      },
+      3: {
+        id: 3, name: 'Cấp 3: Giao tiếp lớp', short: '🌳 Giao tiếp',
+        desc: '🌳 Cấp 3 — Giao tiếp lớp: Đủ 4 dạng chuẩn Duolingo với câu giảng ngắn & tương tác học sinh (thưởng x1.2 XP).',
+        badge: '8 thử thách · x1.2 XP',
+        unlimitedHearts: false, rounds: 8, choiceCount: 4, matchPairs: 4, xpMult: 1.2, speakRate: 0.65, blindListen: false
+      },
+      4: {
+        id: 4, name: 'Cấp 4: Nâng cao', short: '🏆 Nâng cao',
+        desc: '🏆 Cấp 4 — Nâng cao: Luyện phản xạ nghe thuần tiếng Anh (ẩn chữ trước), xếp câu đầy đủ và điền từ chuyên sâu (thưởng x1.5 XP).',
+        badge: '8 thử thách · x1.5 XP',
+        unlimitedHearts: false, rounds: 8, choiceCount: 4, matchPairs: 4, xpMult: 1.5, speakRate: 0.72, blindListen: true
+      }
+    };
+
+    const gameState = {
+      tier: Number(safeStorage.get('bioteach_game_tier', 1)) || 1,
+      soundEnabled: safeStorage.get('bioteach_game_sound', true),
+      audioCtx: null,
+      stageId: null,
+      stageTitle: '',
+      questions: [],
+      index: 0,
+      hearts: 5,
+      unlimitedHearts: true,
+      xp: 0,
+      combo: 0,
+      maxCombo: 0,
+      correctCount: 0,
+      answered: false,
+      selectedChoice: null,
+      wordBankSelected: [],
+      wordBankPool: [],
+      matchState: null,
+      lastAudioText: ''
+    };
+
+    function setBioLingoTier(tierNum) {
+      const t = BIOLINGO_TIERS[tierNum] || BIOLINGO_TIERS[1];
+      gameState.tier = t.id;
+      safeStorage.set('bioteach_game_tier', t.id);
+      const descEl = document.getElementById('gameTierDesc');
+      const multEl = document.getElementById('gameTierXpMult');
+      if (descEl) descEl.textContent = t.desc;
+      if (multEl) multEl.textContent = t.badge;
+      const styles = {
+        1: 'border-lime-500 bg-lime-50 text-lime-950',
+        2: 'border-teal-500 bg-teal-50 text-teal-950',
+        3: 'border-sky-500 bg-sky-50 text-sky-950',
+        4: 'border-violet-500 bg-violet-50 text-violet-950'
+      };
+      document.querySelectorAll('.game-tier-btn').forEach(btn => {
+        const bTier = Number(btn.dataset.tier);
+        const active = bTier === t.id;
+        btn.className = `game-tier-btn text-left p-3 rounded-xl border-2 transition ${active ? styles[bTier] : 'border-slate-200 bg-white hover:border-slate-300 text-slate-800'}`;
+      });
+    }
+
+    function playGameTone(type) {
+      if (!gameState.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!gameState.audioCtx) gameState.audioCtx = new AudioCtx();
+        if (gameState.audioCtx.state === 'suspended') gameState.audioCtx.resume();
+        const ctx = gameState.audioCtx;
+        const now = ctx.currentTime;
+
+        const beep = (freq, start, dur, wave = 'sine', gainVal = 0.14) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = wave;
+          osc.frequency.setValueAtTime(freq, now + start);
+          gain.gain.setValueAtTime(gainVal, now + start);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + start);
+          osc.stop(now + start + dur);
+        };
+
+        if (type === 'tap') {
+          beep(520, 0, 0.06, 'triangle', 0.08);
+        } else if (type === 'correct') {
+          beep(587.33, 0, 0.11, 'sine', 0.14);
+          beep(880, 0.09, 0.22, 'sine', 0.16);
+        } else if (type === 'wrong') {
+          beep(240, 0, 0.14, 'sawtooth', 0.09);
+          beep(185, 0.12, 0.22, 'sawtooth', 0.09);
+        } else if (type === 'win') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => beep(f, i * 0.09, 0.26, 'triangle', 0.15));
+        }
+      } catch (e) { /* ignore audio errors */ }
+    }
+
+    function gameShuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function tokenizeSentence(sentence) {
+      return String(sentence || '')
+        .replace(/[.,!?;:()"]/g, '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+    }
+
+    function updateGameHud() {
+      const prof = getTeacherProfile();
+      const gs = prof.gameStats || { xp: 0, streak: 0, stagesCompleted: {} };
+      const xpEl = document.getElementById('gameHudXp');
+      const stEl = document.getElementById('gameHudStreak');
+      const sgEl = document.getElementById('gameHudStages');
+      const sndEl = document.getElementById('gameSoundLabel');
+      if (xpEl) xpEl.textContent = `${gs.xp || 0} XP`;
+      if (stEl) stEl.textContent = `Chuỗi: ${gs.streak || 0}`;
+      const completedCount = BIOLINGO_STAGES.filter(s => Number((gs.stagesCompleted || {})[s.id] || 0) > 0).length;
+      if (sgEl) sgEl.textContent = `${completedCount}/${BIOLINGO_STAGES.length} chặng`;
+      if (sndEl) sndEl.textContent = `Âm thanh Game: ${gameState.soundEnabled ? 'Bật' : 'Tắt'}`;
+    }
+
+    function renderGameLobby() {
+      updateGameHud();
+      const container = document.getElementById('gamePathContainer');
+      if (!container) return;
+      const prof = getTeacherProfile();
+      const completed = (prof.gameStats && prof.gameStats.stagesCompleted) || {};
+      const offsets = ['md:ml-4', 'md:ml-24', 'md:ml-40', 'md:ml-24', 'md:ml-6', 'md:ml-20'];
+
+      // Determine next uncompleted stage & list of completed stages for Quick Continue / Redo Old
+      const nextStage = BIOLINGO_STAGES.find(s => Number(completed[s.id] || 0) === 0) || BIOLINGO_STAGES[0];
+      const completedStages = BIOLINGO_STAGES.filter(s => Number(completed[s.id] || 0) > 0);
+
+      const contBtn = document.getElementById('btnQuickContinueStage');
+      const contLbl = document.getElementById('quickContinueLabel');
+      const redoGrp = document.getElementById('quickRedoGroup');
+      const oldSel = document.getElementById('oldStageSelect');
+      const hintEl = document.getElementById('quickResumeHint');
+
+      if (contBtn && contLbl) {
+        contBtn.dataset.stageId = nextStage.id;
+        contLbl.textContent = completedStages.length === BIOLINGO_STAGES.length
+          ? `Đi tiếp: Chặng 1 (Ôn vòng mới)`
+          : `Đi tiếp Chặng ${nextStage.num}: ${nextStage.title}`;
+      }
+      if (redoGrp && oldSel) {
+        if (completedStages.length > 0) {
+          redoGrp.classList.remove('hidden');
+          oldSel.innerHTML = completedStages.map(s => `<option value="${s.id}">Chặng ${s.num}: ${s.title} (${'⭐'.repeat(Number(completed[s.id]))})</option>`).join('');
+          if (hintEl) hintEl.textContent = `Đã hoàn thành ${completedStages.length}/${BIOLINGO_STAGES.length} chặng — chọn đi tiếp hoặc ôn lại bài cũ`;
+        } else {
+          redoGrp.classList.add('hidden');
+          if (hintEl) hintEl.textContent = 'Bắt đầu từ Chặng 1 hoặc chọn chặng bất kỳ bên dưới';
+        }
+      }
+
+      container.innerHTML = BIOLINGO_STAGES.map((st, idx) => {
+        const stars = Number(completed[st.id] || 0);
+        const isNext = st.id === nextStage.id && stars === 0;
+        const starsHtml = stars > 0
+          ? '⭐'.repeat(stars) + '<span class="opacity-25">' + '⭐'.repeat(3 - stars) + '</span>'
+          : (isNext ? '<span class="px-2 py-0.5 rounded-full bg-lime-100 text-lime-900 text-[10px] font-extrabold">Chặng tiếp theo</span>' : '<span class="text-[11px] font-bold text-slate-400">Sẵn sàng</span>');
+        return `
+          <div class="flex items-center gap-4 ${offsets[idx % offsets.length]}">
+            <button type="button" data-stage-id="${st.id}" class="duo-node game-stage-btn w-16 h-16 sm:w-20 sm:h-20 rounded-full text-white flex flex-col items-center justify-center shrink-0 relative border-4 border-white"
+              style="background-color:${st.color}; box-shadow: 0 6px 0 ${st.shadow}, 0 8px 18px rgba(15,23,42,0.12);">
+              <span class="text-2xl sm:text-3xl leading-none">${st.emoji}</span>
+              ${stars > 0 ? '<span class="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-amber-400 text-slate-900 text-xs font-black flex items-center justify-center border-2 border-white">✓</span>' : ''}
+            </button>
+            <div class="flex-1 ${isNext ? 'bg-lime-50/70 border-lime-300' : 'bg-slate-50 border-slate-200'} hover:bg-white border hover:border-teal-300 rounded-2xl p-3.5 sm:p-4 transition flex flex-wrap items-center justify-between gap-2.5">
+              <div class="space-y-0.5 min-w-[180px]">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${st.badgeBg}">Chặng ${st.num}</span>
+                  <span class="text-xs tracking-wide">${starsHtml}</span>
+                </div>
+                <div class="text-sm font-extrabold text-slate-900">${st.title}</div>
+                <div class="text-[11px] text-slate-500">${st.subtitle}</div>
+              </div>
+              <button type="button" data-stage-id="${st.id}" class="duo-btn game-stage-btn px-4 py-2 rounded-xl text-white text-xs font-extrabold whitespace-nowrap"
+                style="background-color:${st.color}; box-shadow:0 3px 0 ${st.shadow};">
+                ${stars > 0 ? '↺ Làm lại bài cũ' : (isNext ? '▶ Đi tiếp chặng này' : '▶ Bắt đầu')}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.game-stage-btn').forEach(btn => {
+        btn.addEventListener('click', () => startBioLingoStage(btn.dataset.stageId));
+      });
+    }
+
+    function buildBioLingoQuestions(pool, isComm = false) {
+      const cfg = BIOLINGO_TIERS[gameState.tier] || BIOLINGO_TIERS[1];
+      const questions = [];
+      if (!pool.length) return [];
+
+      // Prioritize shorter, simpler items for Tier 1 (Vỡ lòng) & Tier 2 (Cơ bản)
+      let sortedPool = [...pool];
+      if (cfg.id === 1) {
+        sortedPool.sort((a, b) => {
+          const la = isComm ? tokenizeSentence(a.en).length : tokenizeSentence(a.term).length;
+          const lb = isComm ? tokenizeSentence(b.en).length : tokenizeSentence(b.term).length;
+          return la - lb;
+        });
+        sortedPool = gameShuffle(sortedPool.slice(0, Math.max(8, Math.ceil(sortedPool.length * 0.55))));
+      } else if (cfg.id === 2) {
+        sortedPool = gameShuffle(sortedPool.filter(x => (x.level || x.lvl || 1) <= 2));
+        if (sortedPool.length < 7) sortedPool = gameShuffle(pool);
+      } else {
+        sortedPool = gameShuffle(pool);
+      }
+
+      const distCount = Math.max(2, cfg.choiceCount - 1);
+      const pickDistractors = (correctItem, count, field) => {
+        const others = gameShuffle(pool.filter(x => x !== correctItem && x[field] && x[field] !== correctItem[field]));
+        const out = [];
+        const seen = new Set([String(correctItem[field]).toLowerCase()]);
+        for (const o of others) {
+          const val = String(o[field]).toLowerCase();
+          if (!seen.has(val)) {
+            seen.add(val);
+            out.push(o);
+            if (out.length >= count) break;
+          }
+        }
+        return out;
+      };
+
+      let pattern;
+      if (cfg.id === 1) {
+        pattern = ['listen', 'vi2en', 'match', 'listen', 'vi2en', 'match'];
+      } else if (cfg.id === 2) {
+        pattern = isComm
+          ? ['listen', 'vi2en', 'match', 'wordbank', 'listen', 'match', 'wordbank']
+          : ['listen', 'vi2en', 'match', 'wordbank', 'listen', 'fillblank', 'match'];
+      } else {
+        pattern = isComm
+          ? ['listen', 'wordbank', 'match', 'vi2en', 'listen', 'wordbank', 'match', 'wordbank']
+          : ['listen', 'wordbank', 'match', 'fillblank', 'listen', 'wordbank', 'match', 'fillblank'];
+      }
+
+      for (let i = 0; i < cfg.rounds; i++) {
+        const item = sortedPool[i % sortedPool.length];
+        const qType = pattern[i % pattern.length];
+
+        if (qType === 'match' && pool.length >= cfg.matchPairs) {
+          const matchSlice = gameShuffle(sortedPool.length >= cfg.matchPairs ? sortedPool : pool).slice(0, cfg.matchPairs);
+          questions.push({
+            type: 'match',
+            pairs: matchSlice.map((m, idx) => ({
+              id: 'p' + idx,
+              en: isComm ? m.en : m.term,
+              vi: m.vi,
+              termObj: isComm ? null : m
+            }))
+          });
+        } else if (qType === 'vi2en') {
+          const enField = isComm ? 'en' : 'term';
+          const dists = pickDistractors(item, distCount, enField);
+          questions.push({
+            type: 'vi2en',
+            promptVi: item.vi,
+            ipa: isComm ? '' : (item.ipa || ''),
+            answer: item[enField],
+            options: gameShuffle([item[enField], ...dists.map(d => d[enField])]),
+            termObj: isComm ? null : item
+          });
+        } else if (qType === 'wordbank') {
+          let rawEn = isComm ? item.en : (cfg.id === 2 ? (item.phrase || item.clauseEn || item.term) : (item.clauseEn || item.phrase || item.term));
+          let rawVi = isComm ? item.vi : (cfg.id === 2 ? (item.vi + (item.clauseVi ? ' · ' + item.clauseVi : '')) : (item.clauseVi || item.vi));
+          let tokens = tokenizeSentence(rawEn);
+          if (cfg.id === 2 && tokens.length > 6 && item.clauseEn) {
+            const altTokens = tokenizeSentence(item.clauseEn);
+            if (altTokens.length >= 3 && altTokens.length <= 6) {
+              rawEn = item.clauseEn;
+              rawVi = item.clauseVi || item.vi;
+              tokens = altTokens;
+            }
+          }
+          if (tokens.length >= 2 && tokens.length <= (cfg.id === 2 ? 7 : 12)) {
+            questions.push({
+              type: 'wordbank',
+              promptVi: rawVi,
+              answerEn: rawEn,
+              tokens,
+              termObj: isComm ? null : item
+            });
+          } else {
+            const dists = pickDistractors(item, distCount, 'vi');
+            questions.push({
+              type: 'listen',
+              audioText: isComm ? item.en : item.term,
+              displaySub: isComm ? 'Nghe câu giao tiếp lớp học' : (item.ipa || ''),
+              answer: item.vi,
+              blind: cfg.blindListen,
+              options: gameShuffle([item.vi, ...dists.map(d => d.vi)]),
+              termObj: isComm ? null : item
+            });
+          }
+        } else if (qType === 'fillblank' && !isComm) {
+          const sentence = item.clauseEn || `We study ${item.term} in Biology.`;
+          const escaped = item.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const regex = new RegExp(escaped, 'i');
+          const blanked = regex.test(sentence) ? sentence.replace(regex, '_____') : `_____ : ${item.phrase || item.vi}`;
+          const dists = pickDistractors(item, distCount, 'term');
+          questions.push({
+            type: 'fillblank',
+            sentenceBlank: blanked,
+            fullEn: sentence,
+            hintVi: item.clauseVi || item.vi,
+            answer: item.term,
+            options: gameShuffle([item.term, ...dists.map(d => d.term)]),
+            termObj: item
+          });
+        } else {
+          const dists = pickDistractors(item, distCount, 'vi');
+          questions.push({
+            type: 'listen',
+            audioText: isComm ? item.en : item.term,
+            displaySub: isComm ? 'Câu giao tiếp trên lớp' : (item.ipa || ''),
+            answer: item.vi,
+            blind: cfg.blindListen,
+            options: gameShuffle([item.vi, ...dists.map(d => d.vi)]),
+            termObj: isComm ? null : item
+          });
+        }
+      }
+      return questions;
+    }
+
+    function startBioLingoStage(stageId, customLessonId = null) {
+      let pool = [];
+      let title = '';
+      let isComm = false;
+
+      if (customLessonId) {
+        const meta = getLessonMeta(customLessonId);
+        pool = getTermsForLesson(customLessonId, true);
+        title = meta ? `Bài ${meta.id.split('-')[1]}: ${meta.en}` : 'Luyện theo bài học';
+        gameState.stageId = 'lesson-' + customLessonId;
+      } else {
+        const st = BIOLINGO_STAGES.find(s => s.id === stageId) || BIOLINGO_STAGES[0];
+        gameState.stageId = st.id;
+        title = `Chặng ${st.num}: ${st.title}`;
+        isComm = !!st.isComm;
+        if (isComm) {
+          pool = CLASSROOM_PHRASES.filter(p => p.role === 'GV');
+        } else {
+          pool = getAllTerms().filter(st.filter);
+          if (pool.length < 8) pool = getAllTerms();
+        }
+      }
+
+      const tierCfg = BIOLINGO_TIERS[gameState.tier] || BIOLINGO_TIERS[1];
+      gameState.stageTitle = `${tierCfg.short} · ${title}`;
+      gameState.questions = buildBioLingoQuestions(pool, isComm);
+      gameState.index = 0;
+      gameState.unlimitedHearts = !!tierCfg.unlimitedHearts;
+      gameState.hearts = 5;
+      gameState.xp = 0;
+      gameState.combo = 0;
+      gameState.maxCombo = 0;
+      gameState.correctCount = 0;
+      gameState.answered = false;
+
+      const introCard = document.getElementById('gameIntroCard');
+      if (introCard) introCard.classList.add('hidden');
+      const tierBar = document.getElementById('gameTierBar');
+      if (tierBar) tierBar.classList.add('hidden');
+      document.getElementById('gameLobbyArea').classList.add('hidden');
+      document.getElementById('gameResultArea').classList.add('hidden');
+      const playArea = document.getElementById('gamePlayArea');
+      playArea.classList.remove('hidden');
+      document.getElementById('gameStageTitleLabel').textContent = gameState.stageTitle;
+
+      playGameTone('tap');
+      renderGameQuestion();
+      playArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderGameTopBar() {
+      const total = gameState.questions.length || 1;
+      const pct = Math.max(8, Math.round(((gameState.index) / total) * 100));
+      document.getElementById('gameProgressBar').style.width = `${pct}%`;
+      document.getElementById('gameStepCounter').textContent = `Câu ${Math.min(gameState.index + 1, total)} / ${total}`;
+      document.getElementById('gameSessionXpPill').textContent = `+${gameState.xp} XP`;
+
+      const comboPill = document.getElementById('gameComboPill');
+      if (gameState.combo >= 2) {
+        comboPill.classList.remove('hidden');
+        comboPill.textContent = `🔥 x${gameState.combo}`;
+      } else {
+        comboPill.classList.add('hidden');
+      }
+
+      const heartsBox = document.getElementById('gameHeartsBox');
+      if (gameState.unlimitedHearts) {
+        heartsBox.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-600 text-xs font-extrabold" title="Chế độ Vỡ lòng: Không bị trừ tim khi sai">∞ ❤️</span>';
+      } else {
+        let h = '';
+        for (let i = 0; i < 5; i++) {
+          h += i < gameState.hearts ? '<span>❤️</span>' : '<span class="opacity-20">🖤</span>';
+        }
+        heartsBox.innerHTML = h;
+      }
+    }
+
+    function resetFeedbackBar() {
+      const bar = document.getElementById('gameFeedbackBar');
+      bar.className = 'px-5 sm:px-7 py-4 border-t-2 border-slate-200 bg-slate-50 transition-colors';
+      document.getElementById('gameActionRow').classList.remove('hidden');
+      document.getElementById('gameResultRow').classList.add('hidden');
+      const checkBtn = document.getElementById('btnGameCheck');
+      checkBtn.disabled = true;
+      checkBtn.classList.remove('hidden');
+    }
+
+    function renderGameQuestion() {
+      if (gameState.hearts <= 0 || gameState.index >= gameState.questions.length) {
+        finishBioLingoGame();
+        return;
+      }
+      renderGameTopBar();
+      resetFeedbackBar();
+      gameState.answered = false;
+      gameState.selectedChoice = null;
+
+      const q = gameState.questions[gameState.index];
+      const stage = document.getElementById('gameStageContent');
+
+      const tierCfg = BIOLINGO_TIERS[gameState.tier] || BIOLINGO_TIERS[1];
+      if (q.type === 'vi2en') {
+        gameState.lastAudioText = q.answer;
+        stage.innerHTML = `
+          <div class="space-y-4 duo-pop">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lime-100 text-lime-900 text-xs font-extrabold">
+              🌱 Nhìn nghĩa tiếng Việt — Chọn từ tiếng Anh đúng (bấm vào thẻ là nghe đọc luôn!)
+            </div>
+            <div class="rounded-2xl bg-gradient-to-br from-lime-50 to-emerald-50 border border-lime-200 p-5 text-center space-y-1.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-lime-700">Nghĩa tiếng Việt</div>
+              <div class="text-xl sm:text-2xl font-black text-slate-900">${escapeHtml(q.promptVi)}</div>
+              ${q.ipa ? `<div class="text-xs font-semibold text-teal-700">Gợi ý phát âm: ${escapeHtml(q.ipa)}</div>` : ''}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-${q.options.length <= 3 ? '3' : '2'} gap-3 pt-1">
+              ${q.options.map((opt, idx) => `
+                <button type="button" data-choice-idx="${idx}" class="duo-btn game-choice-btn text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-lime-500 text-sm sm:text-base font-extrabold text-slate-800 flex items-center justify-between gap-2">
+                  <span>${escapeHtml(opt)}</span>
+                  <span class="text-base opacity-70">🔊</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        stage.querySelectorAll('.game-choice-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (gameState.answered) return;
+            const idx = Number(btn.dataset.choiceIdx);
+            const chosen = q.options[idx];
+            speakText(chosen, tierCfg.speakRate);
+            gameState.selectedChoice = chosen;
+            stage.querySelectorAll('.game-choice-btn').forEach(b => {
+              const sel = Number(b.dataset.choiceIdx) === idx;
+              b.className = `duo-btn game-choice-btn text-left p-4 rounded-2xl border-2 text-sm sm:text-base font-extrabold flex items-center justify-between gap-2 ${sel ? 'border-lime-500 bg-lime-50 text-lime-950' : 'border-slate-200 bg-white hover:border-lime-400 text-slate-800'}`;
+            });
+            document.getElementById('btnGameCheck').disabled = false;
+          });
+        });
+      } else if (q.type === 'listen') {
+        gameState.lastAudioText = q.audioText;
+        stage.innerHTML = `
+          <div class="space-y-4 duo-pop">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-800 text-xs font-extrabold">
+              🎧 ${q.blind ? 'Nghe thuần tiếng Anh (Nâng cao) và chọn nghĩa đúng' : 'Nghe phát âm và chọn nghĩa tiếng Việt đúng'}
+            </div>
+            <div class="rounded-2xl bg-gradient-to-br from-teal-50 to-emerald-50 border border-teal-200 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5">
+                <button id="btnGameListenMain" type="button" class="duo-btn w-14 h-14 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0">
+                  <i data-lucide="volume-2" class="w-7 h-7"></i>
+                </button>
+                <div>
+                  <div id="gameListenWordText" class="text-lg sm:text-xl font-black text-slate-900 ${q.blind ? 'hidden' : ''}">${escapeHtml(q.audioText)}</div>
+                  ${q.blind ? '<button id="btnRevealBlindWord" type="button" class="px-3 py-1 rounded-lg bg-white border border-teal-300 text-teal-800 text-xs font-bold">👁️ Hiện chữ nếu cần</button>' : ''}
+                  <div class="text-xs text-teal-700 font-semibold mt-0.5">${escapeHtml(q.displaySub)}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btnGameListenSlow" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-teal-200 hover:bg-teal-100 text-teal-800 text-xs font-bold">🐢 Chậm 0.40x</button>
+                <button id="btnGameListenWbw" type="button" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-xs font-bold">✂️ Tách từ</button>
+              </div>
+            </div>
+            <div id="gameChoiceGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              ${q.options.map((opt, idx) => `
+                <button type="button" data-choice-idx="${idx}" class="duo-btn game-choice-btn text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-teal-400 hover:bg-teal-50/40 text-sm font-bold text-slate-800 flex items-center gap-3">
+                  <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 text-xs font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
+                  <span>${escapeHtml(opt)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        document.getElementById('btnGameListenMain').addEventListener('click', () => speakText(q.audioText, tierCfg.speakRate));
+        document.getElementById('btnGameListenSlow').addEventListener('click', () => speakText(q.audioText, 0.4));
+        document.getElementById('btnGameListenWbw').addEventListener('click', () => speakWordByWord(q.audioText));
+        const revBtn = document.getElementById('btnRevealBlindWord');
+        if (revBtn) revBtn.addEventListener('click', () => {
+          document.getElementById('gameListenWordText').classList.remove('hidden');
+          revBtn.classList.add('hidden');
+        });
+        stage.querySelectorAll('.game-choice-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (gameState.answered) return;
+            playGameTone('tap');
+            const idx = Number(btn.dataset.choiceIdx);
+            gameState.selectedChoice = q.options[idx];
+            stage.querySelectorAll('.game-choice-btn').forEach(b => {
+              const sel = Number(b.dataset.choiceIdx) === idx;
+              b.className = `duo-btn game-choice-btn text-left p-4 rounded-2xl border-2 text-sm font-bold flex items-center gap-3 ${sel ? 'border-sky-500 bg-sky-50 text-sky-900' : 'border-slate-200 bg-white hover:border-teal-400 text-slate-800'}`;
+            });
+            document.getElementById('btnGameCheck').disabled = false;
+          });
+        });
+        setTimeout(() => speakText(q.audioText, tierCfg.speakRate), 250);
+      } else if (q.type === 'wordbank') {
+        gameState.lastAudioText = q.answerEn;
+        gameState.wordBankSelected = [];
+        gameState.wordBankPool = gameShuffle(q.tokens.map((word, idx) => ({ id: idx, word, used: false })));
+
+        stage.innerHTML = `
+          <div class="space-y-4 duo-pop">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lime-100 text-lime-900 text-xs font-extrabold">
+                🧩 Sắp xếp các từ thành câu tiếng Anh hoàn chỉnh
+              </span>
+              <div class="flex items-center gap-1.5">
+                <button id="btnWbHintWord" type="button" class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-[11px] font-bold">💡 Gợi ý 1 từ</button>
+                <button id="btnWbListen" type="button" class="px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 hover:bg-teal-100 text-teal-800 text-[11px] font-bold">🎧 Nghe gợi ý</button>
+                <button id="btnWbClear" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold">↺ Xếp lại</button>
+              </div>
+            </div>
+            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex items-center gap-3">
+              <div class="text-2xl">🦉</div>
+              <div>
+                <div class="text-[11px] font-bold uppercase text-slate-400">Ý nghĩa cần diễn đạt trên lớp</div>
+                <div class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">“${escapeHtml(q.promptVi)}”</div>
+              </div>
+            </div>
+            <div>
+              <div class="text-[11px] font-bold text-slate-400 mb-1.5">Câu của Thầy/Cô (chạm từ để gỡ ra):</div>
+              <div id="wbAnswerTray" class="min-h-[68px] rounded-2xl border-2 border-dashed border-slate-300 bg-white p-3 flex flex-wrap gap-2 items-center"></div>
+            </div>
+            <div>
+              <div class="text-[11px] font-bold text-slate-400 mb-1.5">Kho từ gợi ý (chạm lần lượt để ghép câu):</div>
+              <div id="wbWordPool" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+          </div>
+        `;
+
+        const renderWordBankUI = () => {
+          const tray = document.getElementById('wbAnswerTray');
+          const poolEl = document.getElementById('wbWordPool');
+          if (!gameState.wordBankSelected.length) {
+            tray.innerHTML = '<span class="text-xs text-slate-400 italic">Chạm các ô từ bên dưới để xếp thành câu...</span>';
+          } else {
+            tray.innerHTML = gameState.wordBankSelected.map((item, pos) => `
+              <button type="button" data-pos="${pos}" class="duo-btn wb-selected-tile px-3.5 py-2 rounded-xl border-2 border-sky-400 bg-sky-50 text-sky-900 text-sm font-bold">
+                ${escapeHtml(item.word)}
+              </button>
+            `).join('');
+          }
+          poolEl.innerHTML = gameState.wordBankPool.map(item => `
+            <button type="button" data-wid="${item.id}" ${item.used ? 'disabled' : ''} class="duo-btn wb-pool-tile px-3.5 py-2 rounded-xl border-2 text-sm font-bold ${item.used ? 'border-slate-200 bg-slate-100 text-transparent select-none shadow-none cursor-default' : 'border-slate-200 bg-white hover:border-teal-400 text-slate-800'}">
+              ${escapeHtml(item.word)}
+            </button>
+          `).join('');
+
+          tray.querySelectorAll('.wb-selected-tile').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (gameState.answered) return;
+              playGameTone('tap');
+              const pos = Number(btn.dataset.pos);
+              const removed = gameState.wordBankSelected.splice(pos, 1)[0];
+              const poolItem = gameState.wordBankPool.find(x => x.id === removed.id);
+              if (poolItem) poolItem.used = false;
+              renderWordBankUI();
+            });
+          });
+          poolEl.querySelectorAll('.wb-pool-tile').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (gameState.answered) return;
+              const wid = Number(btn.dataset.wid);
+              const poolItem = gameState.wordBankPool.find(x => x.id === wid);
+              if (!poolItem || poolItem.used) return;
+              playGameTone('tap');
+              poolItem.used = true;
+              gameState.wordBankSelected.push(poolItem);
+              renderWordBankUI();
+            });
+          });
+          document.getElementById('btnGameCheck').disabled = gameState.wordBankSelected.length === 0;
+        };
+
+        document.getElementById('btnWbHintWord').addEventListener('click', () => {
+          if (gameState.answered) return;
+          const nextIdx = gameState.wordBankSelected.length;
+          if (nextIdx >= q.tokens.length) return;
+          const targetWord = q.tokens[nextIdx];
+          const candidate = gameState.wordBankPool.find(x => !x.used && x.word.toLowerCase() === targetWord.toLowerCase());
+          if (candidate) {
+            playGameTone('tap');
+            candidate.used = true;
+            gameState.wordBankSelected.push(candidate);
+            renderWordBankUI();
+          }
+        });
+        document.getElementById('btnWbListen').addEventListener('click', () => speakText(q.answerEn, 0.5));
+        document.getElementById('btnWbClear').addEventListener('click', () => {
+          if (gameState.answered) return;
+          gameState.wordBankSelected = [];
+          gameState.wordBankPool.forEach(x => x.used = false);
+          renderWordBankUI();
+        });
+        renderWordBankUI();
+      } else if (q.type === 'match') {
+        gameState.lastAudioText = q.pairs[0].en;
+        gameState.matchState = {
+          left: gameShuffle(q.pairs.map(p => ({ id: p.id, text: p.en, matched: false }))),
+          right: gameShuffle(q.pairs.map(p => ({ id: p.id, text: p.vi, matched: false }))),
+          selLeft: null,
+          selRight: null,
+          matchedCount: 0,
+          mistakes: 0
+        };
+        document.getElementById('btnGameCheck').classList.add('hidden');
+
+        stage.innerHTML = `
+          <div class="space-y-4 duo-pop">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-900 text-xs font-extrabold">
+                🔗 Ghép ${q.pairs.length} cặp thẻ Anh – Việt tương ứng
+              </span>
+              <span class="text-xs text-slate-500 font-semibold">Chạm 1 thẻ tiếng Anh rồi chạm nghĩa tiếng Việt</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 sm:gap-4">
+              <div id="matchLeftCol" class="space-y-2.5"></div>
+              <div id="matchRightCol" class="space-y-2.5"></div>
+            </div>
+          </div>
+        `;
+
+        const renderMatchCols = () => {
+          const ms = gameState.matchState;
+          const leftCol = document.getElementById('matchLeftCol');
+          const rightCol = document.getElementById('matchRightCol');
+
+          leftCol.innerHTML = ms.left.map(item => `
+            <button type="button" data-mid="${item.id}" ${item.matched ? 'disabled' : ''} class="duo-btn match-left-btn w-full p-3.5 rounded-2xl border-2 text-left text-xs sm:text-sm font-extrabold transition ${
+              item.matched ? 'border-emerald-300 bg-emerald-50 text-emerald-600 opacity-60 shadow-none' :
+              ms.selLeft === item.id ? 'border-sky-500 bg-sky-50 text-sky-900' : 'border-slate-200 bg-white hover:border-teal-400 text-slate-800'
+            }">
+              <span class="inline-flex items-center gap-1.5"><span>🔊</span><span>${escapeHtml(item.text)}</span></span>
+            </button>
+          `).join('');
+
+          rightCol.innerHTML = ms.right.map(item => `
+            <button type="button" data-mid="${item.id}" ${item.matched ? 'disabled' : ''} class="duo-btn match-right-btn w-full p-3.5 rounded-2xl border-2 text-left text-xs sm:text-sm font-bold transition ${
+              item.matched ? 'border-emerald-300 bg-emerald-50 text-emerald-600 opacity-60 shadow-none' :
+              ms.selRight === item.id ? 'border-sky-500 bg-sky-50 text-sky-900' : 'border-slate-200 bg-white hover:border-teal-400 text-slate-700'
+            }">
+              ${escapeHtml(item.text)}
+            </button>
+          `).join('');
+
+          const evaluatePair = () => {
+            if (!ms.selLeft || !ms.selRight) return;
+            if (ms.selLeft === ms.selRight) {
+              playGameTone('correct');
+              const lItem = ms.left.find(x => x.id === ms.selLeft);
+              const rItem = ms.right.find(x => x.id === ms.selRight);
+              if (lItem) lItem.matched = true;
+              if (rItem) rItem.matched = true;
+              ms.matchedCount++;
+              const orig = q.pairs.find(p => p.id === ms.selLeft);
+              if (orig && orig.termObj) markTermStudied(orig.termObj, true);
+              ms.selLeft = null;
+              ms.selRight = null;
+              renderMatchCols();
+              if (ms.matchedCount === q.pairs.length) {
+                gameState.answered = true;
+                gameState.correctCount++;
+                gameState.combo++;
+                if (gameState.combo > gameState.maxCombo) gameState.maxCombo = gameState.combo;
+                const earned = 15 + (gameState.combo >= 3 ? 5 : 0);
+                gameState.xp += earned;
+                renderGameTopBar();
+                showGameFeedback(true, `Ghép chuẩn cả ${q.pairs.length} cặp! +${earned} XP 🎉`, 'Phản xạ từ vựng rất tốt!', q.pairs[0].en);
+              }
+            } else {
+              playGameTone('wrong');
+              ms.mistakes++;
+              gameState.combo = 0;
+              if (!gameState.unlimitedHearts) {
+                gameState.hearts = Math.max(0, gameState.hearts - 1);
+              }
+              renderGameTopBar();
+              const stageEl = document.getElementById('gameStageContent');
+              stageEl.classList.add('duo-shake');
+              setTimeout(() => stageEl.classList.remove('duo-shake'), 360);
+              ms.selLeft = null;
+              ms.selRight = null;
+              renderMatchCols();
+              if (gameState.hearts <= 0) {
+                finishBioLingoGame();
+              }
+            }
+          };
+
+          leftCol.querySelectorAll('.match-left-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (gameState.answered) return;
+              const id = btn.dataset.mid;
+              const item = ms.left.find(x => x.id === id);
+              if (!item || item.matched) return;
+              speakText(item.text);
+              ms.selLeft = id;
+              renderMatchCols();
+              evaluatePair();
+            });
+          });
+          rightCol.querySelectorAll('.match-right-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (gameState.answered) return;
+              playGameTone('tap');
+              const id = btn.dataset.mid;
+              const item = ms.right.find(x => x.id === id);
+              if (!item || item.matched) return;
+              ms.selRight = id;
+              renderMatchCols();
+              evaluatePair();
+            });
+          });
+        };
+        renderMatchCols();
+      } else if (q.type === 'fillblank') {
+        gameState.lastAudioText = q.fullEn;
+        stage.innerHTML = `
+          <div class="space-y-4 duo-pop">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-100 text-violet-900 text-xs font-extrabold">
+                ✍️ Chọn thuật ngữ điền vào câu giảng Sinh học
+              </span>
+              <div class="flex items-center gap-1.5">
+                <button id="btnFbSpeak" type="button" class="px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 hover:bg-teal-100 text-teal-800 text-[11px] font-bold">🎧 Nghe câu</button>
+                <button id="btnFbHintVi" type="button" class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-[11px] font-bold">💡 Xem nghĩa tiếng Việt</button>
+              </div>
+            </div>
+            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-2">
+              <div class="text-base sm:text-lg font-extrabold text-slate-900 leading-relaxed">${escapeHtml(q.sentenceBlank)}</div>
+              <div id="fbHintViBox" class="hidden text-xs sm:text-sm text-teal-800 bg-teal-50 border border-teal-200 rounded-xl px-3 py-2 font-semibold">
+                🇻🇳 ${escapeHtml(q.hintVi)}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              ${q.options.map((opt, idx) => `
+                <button type="button" data-choice-idx="${idx}" class="duo-btn game-choice-btn text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-violet-400 text-sm font-extrabold text-slate-800 flex items-center gap-3">
+                  <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 text-xs font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
+                  <span>${escapeHtml(opt)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        document.getElementById('btnFbSpeak').addEventListener('click', () => speakText(q.fullEn));
+        document.getElementById('btnFbHintVi').addEventListener('click', () => {
+          document.getElementById('fbHintViBox').classList.toggle('hidden');
+        });
+        stage.querySelectorAll('.game-choice-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (gameState.answered) return;
+            playGameTone('tap');
+            const idx = Number(btn.dataset.choiceIdx);
+            gameState.selectedChoice = q.options[idx];
+            stage.querySelectorAll('.game-choice-btn').forEach(b => {
+              const sel = Number(b.dataset.choiceIdx) === idx;
+              b.className = `duo-btn game-choice-btn text-left p-4 rounded-2xl border-2 text-sm font-extrabold flex items-center gap-3 ${sel ? 'border-violet-500 bg-violet-50 text-violet-900' : 'border-slate-200 bg-white hover:border-violet-400 text-slate-800'}`;
+            });
+            document.getElementById('btnGameCheck').disabled = false;
+          });
+        });
+      }
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function showGameFeedback(isCorrect, title, detail, audioText) {
+      gameState.lastAudioText = audioText || gameState.lastAudioText;
+      const bar = document.getElementById('gameFeedbackBar');
+      const icon = document.getElementById('gameFeedbackIcon');
+      const titleEl = document.getElementById('gameFeedbackTitle');
+      const detailEl = document.getElementById('gameFeedbackDetail');
+      const nextBtn = document.getElementById('btnGameNext');
+
+      document.getElementById('gameActionRow').classList.add('hidden');
+      document.getElementById('gameResultRow').classList.remove('hidden');
+
+      if (isCorrect) {
+        bar.className = 'px-5 sm:px-7 py-4 border-t-2 border-emerald-200 bg-emerald-50 transition-colors';
+        icon.className = 'w-10 h-10 rounded-full bg-[#58cc02] text-white flex items-center justify-center text-lg shrink-0 font-black';
+        icon.textContent = '✓';
+        titleEl.className = 'text-sm sm:text-base font-extrabold text-emerald-900';
+        detailEl.className = 'text-xs sm:text-sm font-medium text-emerald-800 mt-0.5';
+        nextBtn.className = 'duo-btn duo-btn-green px-6 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold uppercase tracking-wide';
+      } else {
+        bar.className = 'px-5 sm:px-7 py-4 border-t-2 border-rose-200 bg-rose-50 transition-colors';
+        icon.className = 'w-10 h-10 rounded-full bg-rose-500 text-white flex items-center justify-center text-lg shrink-0 font-black';
+        icon.textContent = '✕';
+        titleEl.className = 'text-sm sm:text-base font-extrabold text-rose-900';
+        detailEl.className = 'text-xs sm:text-sm font-medium text-rose-800 mt-0.5';
+        nextBtn.className = 'duo-btn px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold uppercase tracking-wide';
+      }
+      titleEl.textContent = title;
+      detailEl.textContent = detail;
+    }
+
+    function checkCurrentGameAnswer(skipped = false) {
+      if (gameState.answered) return;
+      const q = gameState.questions[gameState.index];
+      if (!q || q.type === 'match') {
+        if (skipped) {
+          gameState.index++;
+          renderGameQuestion();
+        }
+        return;
+      }
+
+      gameState.answered = true;
+      let isCorrect = false;
+      let correctDisplay = '';
+      let audioReplay = '';
+
+      if (q.type === 'vi2en') {
+        isCorrect = !skipped && gameState.selectedChoice === q.answer;
+        correctDisplay = `${q.answer} = ${q.promptVi}`;
+        audioReplay = q.answer;
+      } else if (q.type === 'listen') {
+        isCorrect = !skipped && gameState.selectedChoice === q.answer;
+        correctDisplay = `${q.audioText} = ${q.answer}`;
+        audioReplay = q.audioText;
+      } else if (q.type === 'wordbank') {
+        const userSentence = gameState.wordBankSelected.map(x => x.word).join(' ').toLowerCase();
+        const targetSentence = q.tokens.join(' ').toLowerCase();
+        isCorrect = !skipped && userSentence === targetSentence;
+        correctDisplay = q.answerEn;
+        audioReplay = q.answerEn;
+      } else if (q.type === 'fillblank') {
+        isCorrect = !skipped && gameState.selectedChoice === q.answer;
+        correctDisplay = `${q.answer} — ${q.fullEn}`;
+        audioReplay = q.fullEn;
+      }
+
+      if (q.termObj) markTermStudied(q.termObj, isCorrect);
+
+      const tierCfg = BIOLINGO_TIERS[gameState.tier] || BIOLINGO_TIERS[1];
+      if (isCorrect) {
+        playGameTone('correct');
+        gameState.correctCount++;
+        gameState.combo++;
+        if (gameState.combo > gameState.maxCombo) gameState.maxCombo = gameState.combo;
+        const baseXp = 10 + (gameState.combo >= 3 ? 5 : 0);
+        const earned = Math.round(baseXp * (tierCfg.xpMult || 1));
+        gameState.xp += earned;
+        renderGameTopBar();
+        showGameFeedback(true, `Chính xác! +${earned} XP${gameState.combo >= 3 ? ' (Thưởng Combo 🔥)' : ''}`, correctDisplay, audioReplay);
+      } else {
+        playGameTone('wrong');
+        gameState.combo = 0;
+        if (!gameState.unlimitedHearts) {
+          gameState.hearts = Math.max(0, gameState.hearts - 1);
+        }
+        renderGameTopBar();
+        const stageEl = document.getElementById('gameStageContent');
+        stageEl.classList.add('duo-shake');
+        setTimeout(() => stageEl.classList.remove('duo-shake'), 360);
+        showGameFeedback(false, skipped ? 'Đã bỏ qua câu này' : 'Chưa đúng rồi! Đáp án đúng là:', correctDisplay, audioReplay);
+      }
+    }
+
+    function finishBioLingoGame() {
+      document.getElementById('gamePlayArea').classList.add('hidden');
+      document.getElementById('gameResultArea').classList.remove('hidden');
+
+      const total = gameState.questions.length || 1;
+      const acc = Math.round((gameState.correctCount / total) * 100);
+      const passed = gameState.hearts > 0 && acc >= 50;
+      const stars = !passed ? 0 : (acc >= 90 ? 3 : (acc >= 70 ? 2 : 1));
+
+      if (passed) {
+        playGameTone('win');
+        if (typeof confetti === 'function') {
+          try { confetti({ particleCount: 75, spread: 68, origin: { y: 0.6 } }); } catch (e) {}
+        }
+      }
+
+      // Save to teacher profile & Firebase
+      const prof = getTeacherProfile();
+      if (!prof.gameStats) prof.gameStats = { xp: 0, streak: 0, bestStreak: 0, stagesCompleted: {}, gamesPlayed: 0 };
+      prof.gameStats.xp = Number(prof.gameStats.xp || 0) + gameState.xp;
+      prof.gameStats.gamesPlayed = Number(prof.gameStats.gamesPlayed || 0) + 1;
+      if (passed) {
+        prof.gameStats.streak = Number(prof.gameStats.streak || 0) + 1;
+        prof.gameStats.bestStreak = Math.max(Number(prof.gameStats.bestStreak || 0), prof.gameStats.streak);
+        const prevStars = Number((prof.gameStats.stagesCompleted || {})[gameState.stageId] || 0);
+        if (!prof.gameStats.stagesCompleted) prof.gameStats.stagesCompleted = {};
+        prof.gameStats.stagesCompleted[gameState.stageId] = Math.max(prevStars, stars);
+      }
+      recordPracticeSession(gameState.stageTitle, 'Game BioLingo', gameState.correctCount, total);
+      saveTeacherProfiles(true);
+      updateGameHud();
+
+      const teacherCall = CURRENT_TEACHER ? `Thầy/Cô ${CURRENT_TEACHER}` : 'Thầy/Cô';
+      const CHEER_EXCELLENT = [
+        {
+          vi: `Chúc mừng ${teacherCall} đã chinh phục xuất sắc chặng này! Mỗi ngày luyện 5 phút như thế này, việc giảng Sinh học bằng tiếng Anh trên lớp sẽ trở nên thật tự nhiên và đầy cảm hứng!`,
+          tip: 'Mẹo nhỏ: Ngày mai lên lớp, thầy/cô hãy thử lồng ghép ngay 3–5 thuật ngữ vừa thắng trong chặng này vào phần khởi động bài nhé!',
+          en: 'Fantastic job, teacher! Your students will be so inspired!'
+        },
+        {
+          vi: `Tuyệt vời quá ${teacherCall} ơi! Phản xạ từ vựng và phát âm của thầy/cô tiến bộ rõ rệt qua từng chặng — xứng đáng điểm 10 cho tinh thần tự học!`,
+          tip: 'Thầy/cô có thể tự tin đi tiếp chặng mới hoặc nâng lên bậc độ khó cao hơn để thử sức thêm.',
+          en: 'Brilliant work! Keep up this amazing teaching spirit!'
+        },
+        {
+          vi: `Xin chúc mừng ${teacherCall}! Hoàn thành rực rỡ với độ chính xác rất cao — từng bước nhỏ hôm nay đang mở ra những tiết Sinh học song ngữ thật sinh động!`,
+          tip: 'Nếu muốn nhớ sâu hơn nữa, thầy/cô có thể bấm "Làm lại bài này" bất cứ lúc nào.',
+          en: 'Well done, teacher! You are doing wonderfully!'
+        }
+      ];
+      const CHEER_GOOD = [
+        {
+          vi: `Hoan hô ${teacherCall} đã về đích thành công! Kiên trì đi từng bước chắc chắn thế này chính là bí quyết để làm chủ tiếng Anh chuyên ngành Sinh học.`,
+          tip: 'Thầy/cô có thể đi tiếp chặng mới hoặc làm lại chặng này thêm 1 lượt để đạt trọn 3 sao vàng nhé!',
+          en: 'Great job, teacher! Every step brings real progress!'
+        },
+        {
+          vi: `Chúc mừng ${teacherCall} đã vượt qua chặng thử thách! Mỗi lần nghe chậm và ghép từ là một lần não bộ ghi nhớ sâu hơn rất nhiều.`,
+          tip: 'Đừng ngại làm lại bài cũ để củng cố những từ còn phân vân trước khi sang chặng mới.',
+          en: 'Good effort! You are getting better every day!'
+        }
+      ];
+      const CHEER_ENCOURAGE = [
+        {
+          vi: `Cố lên ${teacherCall} nhé! Ai mới bắt đầu cũng cần vài lượt làm quen — thầy/cô đã rất nỗ lực rồi, chỉ cần làm lại một lượt nữa chắc chắn sẽ vượt qua dễ dàng!`,
+          tip: 'Gợi ý: Thầy/cô có thể chọn Cấp 1 (Vỡ lòng — không trừ tim) để làm quen nhẹ nhàng rồi mới nâng cấp dần.',
+          en: 'Keep going, teacher! Practice makes progress!'
+        },
+        {
+          vi: `Đừng nản nhé ${teacherCall}! Mỗi lần sai là một lần nhớ lâu hơn rất nhiều. Hít thở sâu và bấm "Làm lại bài này" để chinh phục lại nhé!`,
+          tip: 'Hãy tận dụng nút Nghe chậm 0.40x và nút Gợi ý 1 từ bất cứ khi nào cần.',
+          en: 'You can do it! Never give up, teacher!'
+        }
+      ];
+
+      const cheerPool = stars === 3 ? CHEER_EXCELLENT : (passed ? CHEER_GOOD : CHEER_ENCOURAGE);
+      const cheer = cheerPool[Math.floor(Math.random() * cheerPool.length)];
+      gameState.lastCheerEn = cheer.en;
+
+      document.getElementById('gameResultEmoji').textContent = stars === 3 ? '🏆' : (passed ? '🎉' : '💪');
+      document.getElementById('gameResultHeading').textContent = stars === 3
+        ? `Chúc mừng ${teacherCall} — Xuất sắc!`
+        : (passed ? `Chúc mừng ${teacherCall} đã hoàn thành chặng!` : `Cố lên ${teacherCall} — Mình thử lại nhé!`);
+      document.getElementById('gameResultSub').textContent = `${gameState.stageTitle} · Đúng ${gameState.correctCount}/${total} thử thách`;
+      document.getElementById('gameResultStars').textContent = stars > 0 ? '⭐'.repeat(stars) + '☆'.repeat(3 - stars) : '☆☆☆';
+      document.getElementById('gameCheerQuote').textContent = cheer.vi;
+      document.getElementById('gameCheerTip').textContent = cheer.tip;
+      document.getElementById('gameCheerEnText').textContent = `“${cheer.en}”`;
+      document.getElementById('gameResXp').textContent = `+${gameState.xp}`;
+      document.getElementById('gameResAcc').textContent = `${acc}%`;
+      document.getElementById('gameResCombo').textContent = `x${gameState.maxCombo}`;
+      document.getElementById('gameResSyncNote').textContent = CURRENT_TEACHER
+        ? `✅ Đã lưu +${gameState.xp} XP cho ${CURRENT_TEACHER} và tự động đồng bộ lên Firebase.`
+        : '💡 Đăng nhập tên Thầy/Cô ở góc trên để lưu điểm XP lên bảng tiến độ Firebase.';
+
+      const lvlUpBtn = document.getElementById('btnGameLevelUp');
+      if (lvlUpBtn) {
+        if (passed && gameState.tier < 4) {
+          const nextTier = BIOLINGO_TIERS[gameState.tier + 1];
+          lvlUpBtn.textContent = `⬆️ Nâng lên ${nextTier.name}`;
+          lvlUpBtn.dataset.nextTier = String(nextTier.id);
+          lvlUpBtn.classList.remove('hidden');
+        } else {
+          lvlUpBtn.classList.add('hidden');
+        }
+      }
+
+      const curIdx = BIOLINGO_STAGES.findIndex(s => s.id === gameState.stageId);
+      const nextBtn = document.getElementById('btnGameNextStage');
+      if (curIdx >= 0 && curIdx < BIOLINGO_STAGES.length - 1) {
+        nextBtn.classList.remove('hidden');
+        nextBtn.dataset.nextStageId = BIOLINGO_STAGES[curIdx + 1].id;
+      } else {
+        nextBtn.classList.add('hidden');
+      }
+    }
+
+
     function switchTab(tabName) {
       document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
       document.getElementById('view-' + tabName).classList.remove('hidden');
@@ -5958,6 +7504,7 @@
         }
       });
       if (tabName === 'analytics') updateStatsUI();
+      if (tabName === 'game' && typeof renderGameLobby === 'function') renderGameLobby();
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -6273,6 +7820,7 @@
         setCommSubMode('drill');
       });
       document.getElementById('btnIntroPractice').addEventListener('click', () => switchTab('practice'));
+      document.getElementById('btnIntroGame').addEventListener('click', () => switchTab('game'));
       document.getElementById('btnToggleIntro').addEventListener('click', () => {
         const body = document.getElementById('introBodyText');
         const actions = document.getElementById('introQuickActions');
@@ -6373,6 +7921,96 @@
         await pullCloudTeachers();
       });
 
+      // BioLingo Game bindings
+      populateLessonDropdown('gameLessonSelect', '10');
+      document.getElementById('gameGradeSelect').addEventListener('change', e => {
+        populateLessonDropdown('gameLessonSelect', e.target.value);
+      });
+      document.getElementById('btnToggleGameGuide').addEventListener('click', () => {
+        const body = document.getElementById('gameGuideBody');
+        const btn = document.getElementById('btnToggleGameGuide');
+        const hidden = body.classList.toggle('hidden');
+        btn.textContent = hidden ? 'Mở giới thiệu' : 'Thu gọn giới thiệu';
+      });
+      document.getElementById('btnGameQuickStart').addEventListener('click', () => startBioLingoStage('stage-1'));
+      document.getElementById('btnStartLessonGame').addEventListener('click', () => {
+        const lid = document.getElementById('gameLessonSelect').value;
+        startBioLingoStage(null, lid);
+      });
+      document.getElementById('btnGameSoundToggle').addEventListener('click', () => {
+        gameState.soundEnabled = !gameState.soundEnabled;
+        safeStorage.set('bioteach_game_sound', gameState.soundEnabled);
+        updateGameHud();
+        if (gameState.soundEnabled) playGameTone('tap');
+      });
+      document.getElementById('btnExitGame').addEventListener('click', () => {
+        document.getElementById('gamePlayArea').classList.add('hidden');
+        document.getElementById('gameResultArea').classList.add('hidden');
+        document.getElementById('gameLobbyArea').classList.remove('hidden');
+        const introCard = document.getElementById('gameIntroCard');
+        if (introCard) introCard.classList.remove('hidden');
+        const tierBar = document.getElementById('gameTierBar');
+        if (tierBar) tierBar.classList.remove('hidden');
+        renderGameLobby();
+      });
+      document.getElementById('btnGameCheck').addEventListener('click', () => checkCurrentGameAnswer(false));
+      document.getElementById('btnGameSkip').addEventListener('click', () => checkCurrentGameAnswer(true));
+      document.getElementById('btnGameReplayAudio').addEventListener('click', () => {
+        if (gameState.lastAudioText) speakText(gameState.lastAudioText);
+      });
+      document.getElementById('btnGameNext').addEventListener('click', () => {
+        gameState.index++;
+        renderGameQuestion();
+      });
+      document.getElementById('btnGameBackToMap').addEventListener('click', () => {
+        document.getElementById('gameResultArea').classList.add('hidden');
+        document.getElementById('gameLobbyArea').classList.remove('hidden');
+        const introCard = document.getElementById('gameIntroCard');
+        if (introCard) introCard.classList.remove('hidden');
+        const tierBar = document.getElementById('gameTierBar');
+        if (tierBar) tierBar.classList.remove('hidden');
+        renderGameLobby();
+      });
+      document.getElementById('btnGameReplayStage').addEventListener('click', () => {
+        if (gameState.stageId && gameState.stageId.startsWith('lesson-')) {
+          startBioLingoStage(null, gameState.stageId.replace('lesson-', ''));
+        } else {
+          startBioLingoStage(gameState.stageId || 'stage-1');
+        }
+      });
+      document.getElementById('btnGameNextStage').addEventListener('click', e => {
+        const nextId = e.currentTarget.dataset.nextStageId;
+        if (nextId) startBioLingoStage(nextId);
+      });
+      document.getElementById('btnGameLevelUp').addEventListener('click', e => {
+        const nextT = Number(e.currentTarget.dataset.nextTier || 2);
+        setBioLingoTier(nextT);
+        if (gameState.stageId && gameState.stageId.startsWith('lesson-')) {
+          startBioLingoStage(null, gameState.stageId.replace('lesson-', ''));
+        } else {
+          startBioLingoStage(gameState.stageId || 'stage-1');
+        }
+      });
+      document.querySelectorAll('.game-tier-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playGameTone('tap');
+          setBioLingoTier(Number(btn.dataset.tier));
+        });
+      });
+      document.getElementById('btnQuickContinueStage').addEventListener('click', e => {
+        const sid = e.currentTarget.dataset.stageId || 'stage-1';
+        startBioLingoStage(sid);
+      });
+      document.getElementById('btnQuickRedoOld').addEventListener('click', () => {
+        const sel = document.getElementById('oldStageSelect');
+        if (sel && sel.value) startBioLingoStage(sel.value);
+      });
+      document.getElementById('btnCheerSpeakEn').addEventListener('click', () => {
+        if (gameState.lastCheerEn) speakText(gameState.lastCheerEn, 0.7);
+      });
+
+      setBioLingoTier(gameState.tier);
+      renderGameLobby();
       updateTeacherUI();
       updateStatsUI();
       updateHeaderVoiceLabel();
